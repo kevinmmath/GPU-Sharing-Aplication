@@ -1,0 +1,36 @@
+
+============================================================
+  STEP 1: Local execution (ground truth)
+============================================================
+  Initial loss       : 28.973444
+  Local loss         : 0.021319  after 1000 epochs
+  Local model        : y = 2.5064x + 1.1530
+  Local duration     : 52.21 ms
+
+============================================================
+  STEP 2: Remote execution via gRPC -> localhost:50055
+============================================================
+  Remote loss        : 0.021319  after 1000 epochs
+  Remote model       : y = 2.5064x + 1.1530
+  Remote duration    : 19195.96 ms
+
+============================================================
+  STEP 3: Comparison & Benchmarks
+============================================================
+  Shape match    : [PASS]  torch.Size([32, 1]) vs torch.Size([32, 1])
+  Max elem diff  : [PASS]  0.00e+00
+  Loss diff      : [PASS]  0.00e+00
+  Failed ops     : [PASS]  0
+------------------------------------------------------------
+  Local speed    : 52.21 ms
+  Remote speed   : 19195.96 ms (includes network latency)
+  Slowdown ratio : 367.66x
+  Total Ops Sent : 18003 (18 per epoch)
+  Payload Sent   : 3899.22 KB
+  Payload Recv   : 1953.50 KB
+  Total Network  : 5852.72 KB
+
+============================================================
+  [PASS] VALIDATION PASSED - remote training matches local
+============================================================
+

@@ -43,7 +43,7 @@ log = logging.getLogger("server")
 # ── Device ────────────────────────────────────────────────────────────────────
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 50051
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 50055
 
 
 # ── Op lookup ─────────────────────────────────────────────────────────────────

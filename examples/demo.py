@@ -66,38 +66,30 @@ else:
     print("\n  Mode : Phase 1 — log only (no server)")
     fake_cuda.enable()
 
+
 # ─── Forward pass ─────────────────────────────────────────────────────────────
 print("\n" + "=" * 60)
 print("  FORWARD PASS")
 print("=" * 60)
 
-try:
-    output = model(x)
-except Exception:
-    import traceback
-    with open("error_trace.txt", "w") as f:
-        traceback.print_exc(file=f)
-    print("\n  !! CRASHED — full traceback written to error_trace.txt\n")
-    traceback.print_exc()
-    fake_cuda.disable()
-    sys.exit(1)
+# INTENTIONAL INVALID INDEX TEST
+
+x_faulty = torch.randn(5)
+
+# We use an index tensor (instead of a plain Python integer like x[100])
+# to force PyTorch to dispatch an ATen operation (aten::index_select).
+# This operation gets intercepted, sent to the server, and the server's 
+# PyTorch engine throws the IndexError when it tries to execute it!
+idx = torch.tensor([100])
+print(torch.index_select(x_faulty, 0, idx))
 
 # ─── Loss ─────────────────────────────────────────────────────────────────────
 print("\n" + "=" * 60)
 print("  LOSS")
 print("=" * 60)
 
-try:
-    loss = loss_fn(output, target)
-    print(f"\n  → loss value: {loss.item():.4f}\n")
-except Exception:
-    import traceback
-    with open("error_trace.txt", "w") as f:
-        traceback.print_exc(file=f)
-    print("\n  !! LOSS CRASHED — full traceback written to error_trace.txt\n")
-    traceback.print_exc()
-    fake_cuda.disable()
-    sys.exit(1)
+loss = loss_fn(output, target)
+print(f"\n  → loss value: {loss.item():.4f}\n")
 
 # ─── Backward pass ────────────────────────────────────────────────────────────
 if not REMOTE:

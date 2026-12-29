@@ -19,7 +19,7 @@ from model import SimpleModel
 import sys
 
 # Default IP, can be overridden by passing the IP as a command-line argument
-HOST_IP = "192.168.112.1"
+HOST_IP = "192.168.119.1"
 PORT    = 50051          # <-- must match server.py
 
 

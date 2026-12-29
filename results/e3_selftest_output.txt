@@ -1,0 +1,148 @@
+
+============================================================
+  STEP 0: Configuration & network
+============================================================
+  Runs           : 10 x 5 timed iterations (+ 1 warm-up, discarded)
+  Batch size     : 32   Seed: 42   Optimizer: SGD, momentum 0.9
+  ResNet-18      : CIFAR-10, lr=0.01, CIFAR variant (3x3 stem, no max-pool), input 3x32x32, 10 classes
+  Transformer    : AG News, lr=0.01, 2 layers, 4 heads, hidden 128, FF 512, seq len 64, vocab 20000, 4 classes
+  Client / local : cpu, GPU none used
+                   12th Gen Intel(R) Core(TM) i7-1255U (4 logical CPUs, 2 torch threads)
+                   Linux-6.8.0-149-generic-x86_64-with-glibc2.35
+                   Python 3.12.16, PyTorch 2.9.1, gRPC 1.86.1
+  Server         : cpu, GPU none used
+                   12th Gen Intel(R) Core(TM) i7-1255U (4 logical CPUs, 2 torch threads)
+                   Linux-6.8.0-149-generic-x86_64-with-glibc2.35
+                   Python 3.12.16, PyTorch 2.9.1, gRPC 1.86.1
+  Link           : loopback (client and server on the same machine)
+  gRPC RTT       : 0.907 ms median, 0.934 +/- 0.222 ms (50 calls)
+  Bandwidth      : 2373 Mbps up, 2272 Mbps down (effective, 16 MB tensor)
+
+======================================================================
+  Running ResNet-18 on CIFAR-10 (11,173,962 parameters) -- 10 runs
+======================================================================
+  Run  1/10: local=801.49 ms  remote=2555.13 ms  loss diff=7.7e-03
+  Run  2/10: local=841.37 ms  remote=2442.86 ms  loss diff=7.7e-03
+  Run  3/10: local=959.09 ms  remote=2473.86 ms  loss diff=7.7e-03
+  Run  4/10: local=829.91 ms  remote=2612.75 ms  loss diff=7.7e-03
+  Run  5/10: local=925.71 ms  remote=2624.01 ms  loss diff=7.7e-03
+  Run  6/10: local=1001.22 ms  remote=2756.58 ms  loss diff=7.7e-03
+  Run  7/10: local=847.54 ms  remote=2417.09 ms  loss diff=7.7e-03
+  Run  8/10: local=859.13 ms  remote=2653.16 ms  loss diff=7.7e-03
+  Run  9/10: local=1113.76 ms  remote=2622.00 ms  loss diff=7.7e-03
+  Run 10/10: local=802.29 ms  remote=2473.24 ms  loss diff=7.7e-03
+
+============================================================
+  STEP 1: Local execution (ground truth) - ResNet-18 / CIFAR-10
+============================================================
+  Local device       : cpu
+  Local loss         : 2.659966 -> 2.316891 (6 iterations)
+  Local duration     : 898.15 +/- 101.15 ms per iteration
+  Local throughput   : 36.00 +/- 3.71 samples/s
+
+============================================================
+  STEP 2: Remote execution via gRPC -> 127.0.0.1:50055 - ResNet-18 / CIFAR-10
+============================================================
+  Remote loss        : 2.659966 -> 2.324559
+  Remote duration    : 2563.07 +/- 109.07 ms per iteration
+  Remote throughput  : 12.51 +/- 0.53 samples/s
+  Model upload       : 291.14 ms, 42.69 MB (once per run, not timed above)
+  Server clean-up    : 198.94 ms per iteration (not timed above)
+  Server registry    : 709.4 MB peak in 855 entries
+
+============================================================
+  STEP 3: Comparison & Benchmarks - ResNet-18 / CIFAR-10
+============================================================
+  Shape match    : [PASS]  all parameters and buffers
+  Max elem diff  : [WARN]  6.94e-03 (final parameters and buffers)
+  Loss diff      : [WARN]  7.67e-03 (largest over all iterations)
+  Float64 check  : [PASS]  state 0.00e+00, loss 0.00e+00 (untimed run)
+  Remote only    : [PASS]  0 ATen ops fell back to local execution
+------------------------------------------------------------
+  Local speed    : 898.15 ms per iteration, 36.00 samples/s
+  Remote speed   : 2563.07 ms per iteration, 12.51 samples/s (includes network latency)
+  Added latency  : 1664.92 ms per iteration
+  Slowdown ratio : 2.85x
+  Total Ops Sent : 540 per iteration (+ 1 fetch)
+  Time per op    : 4.103 ms mean RPC time
+  Payload Sent   : 519,602 bytes (507.42 KB) per iteration
+  Payload Recv   : 68,199 bytes (66.60 KB) per iteration
+  Total Network  : 574.02 KB per iteration
+  Server time    : 1711.13 ms per iteration
+  Latency model  : 2203.73 ms  (T = Tserver + N*RTT + D/B)
+
+============================================================
+  [PASS] VALIDATION PASSED - remote training matches local (float64, 1e-05)
+  The float32 difference above is accumulated rounding: it vanishes in float64
+============================================================
+
+======================================================================
+  Running Transformer on AG News (2,965,508 parameters) -- 10 runs
+======================================================================
+  Run  1/10: local=50.44 ms  remote=601.85 ms  loss diff=0.0e+00
+  Run  2/10: local=55.04 ms  remote=781.72 ms  loss diff=0.0e+00
+  Run  3/10: local=54.14 ms  remote=757.74 ms  loss diff=0.0e+00
+  Run  4/10: local=67.60 ms  remote=674.89 ms  loss diff=0.0e+00
+  Run  5/10: local=56.09 ms  remote=698.16 ms  loss diff=0.0e+00
+  Run  6/10: local=65.88 ms  remote=773.62 ms  loss diff=0.0e+00
+  Run  7/10: local=69.54 ms  remote=827.16 ms  loss diff=0.0e+00
+  Run  8/10: local=68.27 ms  remote=822.86 ms  loss diff=0.0e+00
+  Run  9/10: local=66.09 ms  remote=763.25 ms  loss diff=0.0e+00
+  Run 10/10: local=66.48 ms  remote=786.11 ms  loss diff=0.0e+00
+
+============================================================
+  STEP 1: Local execution (ground truth) - Transformer / AG News
+============================================================
+  Local device       : cpu
+  Local loss         : 1.393992 -> 1.754509 (6 iterations)
+  Local duration     : 61.96 +/- 7.13 ms per iteration
+  Local throughput   : 523.08 +/- 63.85 samples/s
+
+============================================================
+  STEP 2: Remote execution via gRPC -> 127.0.0.1:50055 - Transformer / AG News
+============================================================
+  Remote loss        : 1.393992 -> 1.754509
+  Remote duration    : 748.74 +/- 70.42 ms per iteration
+  Remote throughput  : 43.12 +/- 4.48 samples/s
+  Model upload       : 77.17 ms, 11.32 MB (once per run, not timed above)
+  Server clean-up    : 104.97 ms per iteration (not timed above)
+  Server registry    : 177.4 MB peak in 502 entries
+
+============================================================
+  STEP 3: Comparison & Benchmarks - Transformer / AG News
+============================================================
+  Shape match    : [PASS]  all parameters and buffers
+  Max elem diff  : [PASS]  2.24e-08 (final parameters and buffers)
+  Loss diff      : [PASS]  0.00e+00 (largest over all iterations)
+  Float64 check  : [PASS]  state 0.00e+00, loss 0.00e+00 (untimed run)
+  Remote only    : [PASS]  0 ATen ops fell back to local execution
+------------------------------------------------------------
+  Local speed    : 61.96 ms per iteration, 523.08 samples/s
+  Remote speed   : 748.74 ms per iteration, 43.12 samples/s (includes network latency)
+  Added latency  : 686.78 ms per iteration
+  Slowdown ratio : 12.08x
+  Total Ops Sent : 409 per iteration (+ 1 fetch)
+  Time per op    : 1.359 ms mean RPC time
+  Payload Sent   : 95,016 bytes (92.79 KB) per iteration
+  Payload Recv   : 48,172 bytes (47.04 KB) per iteration
+  Total Network  : 139.83 KB per iteration
+  Server time    : 255.18 ms per iteration
+  Latency model  : 627.48 ms  (T = Tserver + N*RTT + D/B)
+
+============================================================
+  [PASS] VALIDATION PASSED - remote training matches local (float64, 1e-05)
+============================================================
+
+
+===============================================================================================
+  E3 SUMMARY: training throughput, 10 runs, batch size 32, link: loopback (client and server on the same machine)
+===============================================================================================
+  Workload                 Local (samples/s)    Remote (samples/s)   Ops/iter    KB/iter  Valid
+  -------------------------------------------------------------------------------------------
+  ResNet-18 / CIFAR-10     36.00 +/- 3.71       12.51 +/- 0.53            540     574.02  yes
+  Transformer / AG News    523.08 +/- 63.85     43.12 +/- 4.48            409     139.83  yes
+===============================================================================================
+  NOTE: client and server shared one machine. These are not LAN results.
+  Saved: results/e3_selftest.json
+         results/e3_selftest.csv
+

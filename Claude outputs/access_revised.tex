@@ -1,0 +1,880 @@
+\documentclass{ieeeaccess}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{placeins}   % provides \FloatBarrier
+\usepackage{url}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{etoolbox}
+\usepackage{microtype}
+
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+
+% Captions use the same serif font as the main text.
+\captionsetup{font={rm,small},labelfont=bf,labelsep=period,
+  justification=raggedright,singlelinecheck=false}
+
+% Wrapping, left-aligned table columns.
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% Footer: replaces the template default "VOLUME 4, 2016".
+% IEEE Access volume 14 = 2026, volume 15 = 2027. Change both values together.
+\newcommand{\accessvolume}{14}
+\newcommand{\accessyear}{2026}
+\makeatletter
+\def\thevol{\accessvolume}
+\def\theyear{\accessyear}
+\newcommand{\fixfooter}[1]{%
+  \patchcmd{#1}{\thevol, 2016}{\thevol, \accessyear}{}{}%
+  \patchcmd{#1}{\thevol, 2016}{\thevol, \accessyear}{}{}}
+\fixfooter{\ps@titlepage}
+\fixfooter{\ps@headings}
+\makeatother
+\pagestyle{headings}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% Red notes for the authors. Delete every \verifynote before submission.
+\usepackage{color}
+\newcommand{\verifytext}[1]{\textcolor[rgb]{1,0,0}{[VERIFY: #1]}}
+\newcommand{\verifynote}[1]{\par\noindent\verifytext{#1}\par}
+
+\begin{document}
+\history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+\doi{10.1109/ACCESS.2026.DOI} % IEEE replaces this placeholder
+
+\title{Remote GPU Execution over Commodity Local Area Networks: A Comparison of CUDA Interception and PyTorch Tensor Remoting}
+\author{
+\uppercase{Akshay Avinash}\authorrefmark{1},
+\uppercase{Kevin Manu Mathew}\authorrefmark{2},
+\uppercase{Aarti Shirvante Pai}\authorrefmark{3},
+\uppercase{Abhilasha Shrestha}\authorrefmark{4},
+and \uppercase{S. Anupama Kumar}\authorrefmark{5}
+}
+
+\address[1]{R. V. College of Engineering, Mysore Rd, RV Vidyaniketan, Post, Bengaluru, Karnataka 560059
+(e-mail: akshayavinash.cs24@rvce.edu.in)}
+
+\address[2]{R. V. College of Engineering, Mysore Rd, RV Vidyaniketan, Post, Bengaluru, Karnataka 560059
+(e-mail: kevinmanumathew.cs24@rvce.edu.in)}
+
+\address[3]{R. V. College of Engineering, Mysore Rd, RV Vidyaniketan, Post, Bengaluru, Karnataka 560059
+(e-mail: aartishirvantep.cs24@rvce.edu.in)}
+
+\address[4]{R. V. College of Engineering, Mysore Rd, RV Vidyaniketan, Post, Bengaluru, Karnataka 560059
+(e-mail: abhilashas.cs24@rvce.edu.in)}
+
+\address[5]{R. V. College of Engineering, Mysore Rd, RV Vidyaniketan, Post, Bengaluru, Karnataka 560059
+(e-mail: anupamakumar@rvce.edu.in)}
+
+\markboth
+{Avinash \headeretal: Remote GPU Execution over Commodity Local Area Networks}
+{Avinash \headeretal: Remote GPU Execution over Commodity Local Area Networks}
+
+\corresp{\verifytext{corresponding author name and e-mail}}
+
+\begin{abstract}
+Many students and researchers lack access to graphics processing unit (GPU) hardware for machine learning. Cloud rental brings recurring costs, while ad hoc file sharing and remote desktops provide no real acceleration to the local machine. This paper presents TensorBridge, a system that runs PyTorch workloads on a remote GPU over a commodity local area network (LAN) without changes to model code and without using a GPU on the client. Our main contribution is the High-Level Shim, which intercepts operations at the PyTorch dispatch layer, sends them to a GPU server as lightweight instructions, and keeps tensors on the server so that later operations refer to them by handle. We compare it with Cricket, an existing open-source layer that intercepts calls to the Compute Unified Device Architecture (CUDA) runtime and forwards them to a remote server. Both paths were evaluated on linear regression, Random Forest, and XGBoost-style gradient boosting. All six experiments passed numerical validation, with a maximum element-wise difference of $1.79\times10^{-7}$. Cricket completed the workloads in 20.08--63.79~ms and transferred 1.93--2.36~KB, with three recorded operations per workload. The High-Level Shim took 8.14--\verifytext{LR s}~s and transferred 116.81--\verifytext{LR KB}~KB over 258--18,003 operations, but it exposes every tensor operation to the client. The CUDA-level path is therefore better suited to latency-sensitive workloads, and the PyTorch-level path to debugging, profiling, and validation.
+\end{abstract}
+
+\begin{keywords}
+CUDA virtualization, GPU sharing, PyTorch, remote execution, tensor remoting
+\end{keywords}
+
+\titlepgskip=-15pt
+
+\maketitle
+
+\section{Introduction}
+\label{sec:introduction}
+
+The growth of machine learning and deep learning has increased the demand for graphics processing unit (GPU) compute. Because of their massively parallel architecture, GPUs have become the hardware foundation for training and deploying neural networks in fields such as computer vision and natural language processing. Access to this hardware is highly uneven. High-performance GPUs cost between Rs.~1~lakh and Rs.~25~lakh each, which places them out of reach of many individual students, small research groups, and resource-limited laboratories. At the same time, these environments often contain machines whose GPUs are less than 40\% utilized, which is a large and mostly untapped resource.
+
+
+Current ways of closing this gap fall into two groups: centralized cloud GPU services and dedicated GPU virtualization clusters. Cloud platforms such as Google Colab and AWS SageMaker, and commercial GPU marketplaces such as Vast.ai and RunPod, provide GPUs on demand. However, they introduce recurring costs, mandatory internet connectivity, data privacy concerns arising from third-party data handling, and significant configuration overhead. Among cluster-based approaches, the Cricket system proposed by Eiling et al. showed that calls to the Compute Unified Device Architecture (CUDA) application programming interface (API) can be intercepted transparently and forwarded over a network to a remote GPU, with less than 1\% computational overhead on high-speed InfiniBand interconnects~\cite{cricket}. Such systems are designed for data center environments and are not readily deployable by non-expert users on commodity Wi-Fi or Ethernet networks.
+
+
+This paper addresses the need for remote GPU execution over commodity local area networks (LANs) without cloud infrastructure or dedicated server hardware. We present TensorBridge, a framework that runs PyTorch workloads transparently on an NVIDIA GPU hosted by a remote machine on the same LAN, without requiring a dedicated NVIDIA GPU on the client. TensorBridge follows a lazy remote tensor execution model. Tensor data are uploaded when an operation needs them, later GPU operations are forwarded as lightweight instruction messages that carry handles instead of tensor payloads, and results are returned only when the client requests them.
+
+TensorBridge supports two execution paths. The first uses Cricket, which is existing work by Eiling et al.~\cite{cricket}, to intercept calls at the CUDA level. The second is the High-Level Shim, which we designed and implemented to intercept operations at the PyTorch dispatch level. The main contributions of this work are as follows:
+
+\begin{itemize}
+    \item We design and implement the High-Level Shim, a PyTorch tensor-remoting layer that uses \texttt{TorchDispatchMode} to intercept operations of ATen, the PyTorch tensor library, and execute them on a remote GPU over a commodity LAN.
+
+    \item We introduce a stateful, handle-based tensor registry for the shim, together with dispatch-safe serialization and on-demand result retrieval, so that intermediate tensors stay on the server.
+
+    \item We compare the High-Level Shim experimentally with the existing Cricket system in terms of numerical correctness, execution latency, network overhead, and transparency.
+
+    \item We characterize the trade-offs between the two interception levels and identify the remote GPU execution requirements that each one suits.
+\end{itemize}
+
+The remainder of this paper is organized as follows. Section~\ref{sec:related} reviews related work and identifies the research gap. Section~\ref{sec:methodology} describes the two execution paths. Section~\ref{sec:setup} presents the experimental setup, workloads, parameters, and metrics. Section~\ref{sec:results} reports and discusses the results. Section~\ref{sec:conclusion} concludes the paper.
+
+\section{Related Work}
+\label{sec:related}
+
+Modern GPUs are powerful, but their acquisition cost and uneven use often lead to inefficiency, especially in universities and resource-limited laboratories. Existing work on remote access, higher utilization, and distributed execution can be divided into two areas. The first covers GPU virtualization and remote execution through CUDA-level interception and resource sharing. The second operates at the level of the machine learning framework and distributes tensor and model operations across systems. This section reviews both areas and the gap that TensorBridge addresses. Table~\ref{tab:related_comparison} compares the main systems with TensorBridge.
+
+\begin{table*}[t]
+\caption{Comparison of Existing GPU Sharing and Distributed Execution Approaches With TensorBridge}
+\label{tab:related_comparison}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{2.1cm}C{1.2cm}C{1.6cm}L{2.1cm}C{1.3cm}L{1.7cm}L{2.1cm}Y}
+\hline
+\textbf{System} & \textbf{Remote GPU} & \textbf{Transparent} & \textbf{Execution Level} & \textbf{GPU Sharing} & \textbf{Infrastructure Complexity} & \textbf{Environment} & \textbf{Main Limitation} \\
+\hline
+rCUDA \cite{rcuda,duato} & \checkmark & \checkmark & CUDA runtime & \checkmark & High & HPC & Requires high-performance cluster networking \\
+Cricket \cite{cricket} & \checkmark & \checkmark & CUDA runtime & \checkmark & Medium & HPC / cloud & CUDA-level interception introduces runtime overhead \\
+GPUvm \cite{gpuvm} & \checkmark & \checkmark & Hypervisor & Limited & High & Virtual machines & Hypervisor-dependent, VM-centric deployment \\
+G-KVM \cite{gkvm} & \checkmark & \checkmark & Hypervisor & Limited & High & Virtual machines & Requires full virtualization infrastructure \\
+qCUDA \cite{qcuda} & \checkmark & Partial & CUDA runtime & \checkmark & High & Cloud & Focused primarily on bandwidth optimization \\
+KubeGPU \cite{kubegpu} & \checkmark & $\times$ & Container framework & \checkmark & High & Kubernetes & Requires a container orchestration platform \\
+GPUnion \cite{gpunion} & \checkmark & Partial & Container platform & \checkmark & High & Campus clusters & Designed for managed institutional environments \\
+PyTorch RPC \cite{ptrpc} & $\times$ & $\times$ & Tensor framework & Partial & Low & Distributed ML & Limited to PyTorch workloads \\
+\hline
+TensorBridge (this work) & \checkmark & \checkmark & CUDA / PyTorch & Untested & Low & Local networks & Limited to LAN-scale deployments; multi-client use not evaluated \\
+\hline
+\multicolumn{8}{l}{HPC: high-performance computing. VM: virtual machine. ML: machine learning. RPC: remote procedure call.}
+\end{tabularx}
+\end{table*}
+
+\subsection{GPU Virtualization and CUDA Interception}
+
+GPU virtualization separates physical GPUs from the machines that use them and presents them as remotely accessible services. One of the earliest and most significant systems is rCUDA, whose client--server architecture lets applications use remote GPUs transparently over common network interconnects~\cite{rcuda}. Instead of requiring a GPU in the host machine, rCUDA forwards CUDA runtime requests to a remote server, where execution takes place. Its performance is comparable to native execution on high-bandwidth networks such as InfiniBand~\cite{duato}. Later work showed that remote GPU virtualization can also increase cluster throughput, reduce the resources needed to run a cluster, improve overall GPU utilization, and lower energy use by letting several systems share a pool of accelerators~\cite{silla}.
+
+API interception is a fundamental design concept in many of these systems. Rather than modifying the application, the framework captures CUDA runtime or driver API calls, serializes them, sends them over the network, and runs them on a remote GPU server. Applications can still call the standard CUDA interfaces without source changes or recompilation. This is difficult to implement because memory allocation, kernel launch, stream synchronization, and device management must behave identically in local and remote execution~\cite{cricket,gpuvm,gkvm,qcuda}.
+
+Eiling et al. proposed Cricket, an open-source CUDA virtualization layer that intercepts CUDA runtime and driver API calls and forwards them to remote execution services using remote procedure calls (RPCs)~\cite{cricket}. Unlike many earlier systems, Cricket also provides checkpoint and restart functions, which support workload migration, fault tolerance, and dynamic resource management. These functions matter for long-running GPU jobs, which can lose a large amount of computation when they fail. Checkpointing periodically saves the execution state so that computation resumes from an intermediate point instead of the beginning~\cite{ckpt}. It is considerably more complex on GPUs than on CPU-only systems, because state is spread over host memory, device memory, active streams, and kernel execution contexts.
+
+Virtualization has also been explored at other layers of the software stack. GPUvm was one of the first hypervisor-level architectures and examined full virtualization, para-virtualization, and high-performance modes, showing that different interface exposure strategies lead to different performance and isolation characteristics~\cite{gpuvm}. G-KVM, which is based on the Kernel-based Virtual Machine (KVM) hypervisor, achieved around 82\% of native performance while supporting multiple virtual machines on the same accelerator~\cite{gkvm}. qCUDA proposed a virtio-based framework that emphasizes bandwidth efficiency and reported over 95\% of native bandwidth for many CUDA workloads~\cite{qcuda}. Kennedy et al. studied multi-tier GPU virtualization for deep learning across cloud and edge systems~\cite{kennedy}.
+
+Recent studies examine remoting over ordinary networks. Wang et al. derived the latency and bandwidth that GPU API remoting needs for artificial intelligence applications and concluded that careful designs can run on commodity networking hardware with little or no degradation~\cite{netreq}. Gleam remotes CUDA API calls across devices on a LAN and reduces network cost through model weight caching, asynchronous execution, and network-aware scheduling~\cite{gleam}. WiCi lets mobile devices offload GPU computation to a nearby server-grade GPU over Wi-Fi~\cite{wici}. These systems share our network setting, but they focus on optimizing remoting performance and not on comparing CUDA-level with framework-level interception.
+
+\subsection{GPU Pooling, Scheduling, and Sharing}
+
+Researchers have also sought to improve the reuse and utilization of GPUs. A typical deployment assigns one GPU to each application or user, which leaves GPUs idle for long periods. Resource pooling separates GPU ownership from physical location and allocates accelerators dynamically among users. This increases hardware utilization, lowers acquisition cost, and makes allocation more flexible~\cite{pool,gpunion,heshare,kubegpu}. GSaaS follows a related approach by offering GPUs as a schedulable cloud service~\cite{gsaas}.
+
+Several scheduling and sharing models support this goal. ASTRAEA is a fairness-aware scheduler for multi-tenant GPU clusters that improves both utilization and workload fairness~\cite{astraea}. HeShare studies energy-aware sharing in heterogeneous GPU systems~\cite{heshare}. Dynamic reconfiguration of the NVIDIA Multi-Instance GPU (MIG) feature allows a GPU to be partitioned and resized as workloads change~\cite{migrator}. GPU-RPMCE uses MIG to partition GPU resources dynamically within a Kubernetes-based pooling framework~\cite{pool}, and KubeGPU extends Kubernetes with adaptive strategies that select a virtualization technique according to application requirements and available resources~\cite{kubegpu}. GPUnion is a containerized platform that uses idle GPUs across campus departments and supports workload migration~\cite{gpunion}.
+
+Machine learning serving has created further demands. SMSS introduced a stateful model-serving framework for serverless computing with a two-layer GPU-sharing mechanism that exploits both inter-model and intra-model sharing, improving cold-start latency and GPU utilization~\cite{smss}. SLoB is a distributed scheduling framework for large language model (LLM) inference that optimizes resource use, throughput, and user experience in heterogeneous GPU clusters~\cite{slob}. MuxServe colocates several LLMs according to their popularity and multiplexes their prefill and decoding phases to raise utilization~\cite{muxserve}. Aegaeon pools GPUs for concurrent LLM serving by scaling models at token granularity~\cite{aegaeon}.
+
+In summary, CUDA-level virtualization gives users transparent access to remote GPUs and supports a wide range of CUDA applications. Most available solutions, however, target HPC clusters, container orchestration platforms, or virtualized infrastructure. They are often difficult to deploy, need specialized management services, or demand high-performance networking hardware, which puts them out of reach of individual researchers, students, and small laboratories.
+
+\subsection{PyTorch-Based Distributed Execution}
+
+PyTorch-based approaches distribute tensor operations and machine learning computations instead of virtualizing the GPU itself. PyTorch RPC introduced a tensor-optimized RPC framework for distributed machine learning~\cite{ptrpc}. General-purpose frameworks such as gRPC serialize and copy tensors as generic binary objects, which adds significant serialization and memory-copy overhead. PyTorch RPC addresses this with tensor-aware communication primitives, remote references, distributed automatic differentiation (autograd), and optimized memory management.
+
+A major advantage of tensor remoting is that it uses framework-level abstractions instead of individual CUDA operations. A single tensor operation or computational graph can represent many low-level GPU operations, which reduces the number of messages. Access to framework semantics also permits operator fusion, graph scheduling, memory reuse, and automatic batching, which are hard to implement at the CUDA runtime layer~\cite{ptrpc,pt2}. Deployment in heterogeneous environments is simpler as well, because device, driver, and CUDA compatibility details remain on the server. The limitation is that tensor remoting cannot accelerate arbitrary CUDA workloads. It supports only those that run on the framework.
+
+PyTorch 2 added TorchDynamo and TorchInductor to capture and compile dynamic graphs~\cite{pt2}. Eager execution performs each tensor operation independently, which causes many kernel launches, memory transfers, and synchronizations. TorchDynamo extracts execution graphs from Python bytecode, and TorchInductor generates optimized GPU and CPU kernels from them, enabling operator fusion, memory planning, kernel specialization, and execution scheduling. Some code patterns still break graph capture and force a return to eager mode, and GraphMend removes many of these breaks through source-level transformations~\cite{graphmend}. As models grow in size and complexity, graph compilation has become an increasingly important route to efficient execution.
+
+\subsection{Research Gap}
+
+Virtualization at the CUDA level intercepts CUDA runtime and driver APIs and routes them to remote GPUs~\cite{cricket,rcuda,gpuvm,gkvm,qcuda}. It offers resource pooling, scheduling, and workload migration, and it works with unmodified CUDA applications. However, it is mostly aimed at HPC clusters and virtualized infrastructure and typically needs high-performance networking such as InfiniBand or complex orchestration. These requirements are hard to meet in small laboratories with commodity Wi-Fi or Gigabit Ethernet. PyTorch RPC and PyTorch 2 instead work with tensor operations and execution graphs~\cite{ptrpc,pt2}, which allows optimizations that reduce communication for machine learning workloads. Because they rely on the PyTorch framework, they do not apply to arbitrary CUDA applications or general-purpose GPU workloads.
+
+Several issues remain open. Many current systems require dedicated networking components and central management, which makes them less accessible to non-expert users. Cloud GPU services avoid this but bring recurring fees, internet dependence, and data privacy concerns. CUDA-level methods offer broad workload compatibility but no high-level view of the computation, which makes debugging and validation harder. Framework-level methods offer greater execution awareness but sacrifice generality. Efficient memory management is also difficult in peer-to-peer environments, where unnecessary transfers and network round trips add to execution time.
+
+These limitations point to a need for a lightweight, low-cost, and decentralized GPU execution platform suited to commodity LANs. To the best of our knowledge, little published work directly compares CUDA-level and framework-level interception within one remote GPU execution setup. This study therefore evaluates both techniques for transparent remote execution on readily available LAN hardware, without specialized networking or recurring cloud costs, and examines how they differ in generality, performance, debugging visibility, and cost.
+
+\section{Methodology}
+\label{sec:methodology}
+
+TensorBridge provides two execution paths. The CUDA-level path uses the existing Cricket system~\cite{cricket}. The PyTorch-level path uses the High-Level Shim developed in this work. In both, a client on the LAN intercepts GPU work, forwards it to a server with an NVIDIA GPU, and receives the results. This section describes each path in turn.
+
+\subsection{CUDA-Level Path: Cricket}
+
+Cricket is a CUDA virtualization layer that separates CPU-side from GPU-side execution by intercepting CUDA API calls and forwarding them as RPCs to a remote GPU server~\cite{cricket}. It lets CUDA applications run on a system without a locally attached GPU while maintaining CUDA semantics and leaving the source code unchanged. Because it works entirely at the API boundary, the client stays lightweight and does not need specialized virtualization hardware such as GPUs with single-root input/output virtualization (SR-IOV), unlike container-based or driver-passthrough approaches.
+\verifynote{Cricket commit, local changes, and CUDA kernels used. Run the same script under Cricket and the shim.}
+
+Three principles guide the design: transparency (no recompilation or source changes), semantic fidelity (remote execution should be indistinguishable from local execution), and portability (the communication layer should work across heterogeneous networks and operating systems). For portability, Cricket uses Open Network Computing RPC (ONC RPC) instead of a proprietary binary protocol. Its External Data Representation (XDR) encoding ensures consistent byte ordering and type representation on clients and servers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{cricket_architecture.png}
+\caption{Client--server architecture of the CUDA-level path (Cricket).}
+\label{fig:cricket_architecture}
+\end{figure}
+
+Fig.~\ref{fig:cricket_architecture} shows the client--server decomposition. The client hosts the normal CUDA application and the Cricket shim, which intercepts API calls, extracts and serializes their parameters, and maps virtual pointers. The ONC RPC layer sends the requests to the server, where they are deserialized, rebuilt into native CUDA runtime or driver calls, and run on the NVIDIA GPU. The results are then packaged into a response. Fig.~\ref{fig:cricket_flowchart} shows the resulting execution cycle in ten steps, which the following paragraphs group into five stages.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{cricket_flowchart.png}
+\caption{Remote GPU execution cycle of the CUDA-level path.}
+\label{fig:cricket_flowchart}
+\end{figure}
+
+\subsubsection{Interception and Serialization}
+The application starts on the client as it would with a locally attached GPU, and all CUDA runtime functions appear local to it. The shim is loaded through the \path{LD_PRELOAD} mechanism. The dynamic linker loads the Cricket library before the native CUDA runtime library, so symbol resolution prefers the intercepted definitions. Every intercepted function has the same signature as its CUDA counterpart. Where the original function is still needed, the shim resolves it with \path{dlsym(RTLD_NEXT)}, which keeps Cricket separate from, but compatible with, the underlying CUDA library.
+
+When the application calls a CUDA function (e.g., \path{cudaMalloc()} or \path{cudaLaunchKernel()}), the shim collects the parameters and metadata and serializes the request into a portable message. Depending on the operation, the message can contain memory addresses, kernel parameters, grid and block sizes, stream identifiers, synchronization details, and transfer buffers. Table~\ref{tab:cuda_categories} lists the categories of intercepted calls and how each is handled, and Algorithm~\ref{alg:cuda_intercept} summarizes the client-side procedure.
+
+\begin{table}[!t]
+\caption{Categories of Intercepted CUDA Operations}
+\label{tab:cuda_categories}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{|L{1.6cm}|L{3.95cm}|Y|}
+\hline
+\textbf{Category} & \textbf{Example Calls} & \textbf{Handling Strategy} \\
+\hline
+Memory management & \path{cudaMalloc}, \path{cudaFree}, \path{cudaMemcpy} & Pointer translation, payload chunking \\
+\hline
+Kernel execution & \path{cudaLaunchKernel} & Parameter serialization, remote dispatch \\
+\hline
+Synchro\-nization & \path{cudaDeviceSynchronize}, \path{cudaStreamSynchronize} & Blocking RPC until the server confirms completion \\
+\hline
+Device management & \path{cudaGetDeviceProperties}, \path{cudaSetDevice} & Forwarded as metadata queries \\
+\hline
+\end{tabularx}
+\end{table}
+
+\begin{algorithm}[H]
+\caption{CUDA API Interception and Forwarding}
+\label{alg:cuda_intercept}
+\begin{algorithmic}[1]
+\REQUIRE CUDA API call $C$
+\ENSURE Execution result $R$
+\STATE Intercept CUDA API call $C$
+\STATE Extract parameters $P$ from $C$
+\STATE Serialize $(C, P)$
+\STATE Send serialized request to remote server
+\STATE Wait for server response
+\STATE Receive result $R$
+\STATE Reconstruct CUDA runtime state
+\STATE \textbf{return} $R$ to application
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Network Transport}
+ONC RPC carries the serialized requests to a server with one or more CUDA-capable GPUs. The communication subsystem establishes reliable connections, processes request queues, orders packets, and ensures delivery. Large transfers, such as host-to-device memory copies, are sent as separate payload segments, so control messages stay small and latency-sensitive calls remain lightweight. Network latency and serialization overhead are part of the total execution time, so this stage can significantly affect overall performance.
+
+\subsubsection{Remote Execution and Pointer Mapping}
+The server deserializes each incoming message, reconstructs the original CUDA API call, and invokes the corresponding native CUDA runtime or driver function on its GPU, as shown in Algorithm~\ref{alg:remote_exec}. Execution can involve context creation, device memory allocation, kernel scheduling and launch, stream and event synchronization, and status monitoring. Kernels keep the execution semantics, thread hierarchy, memory usage, and synchronization they have on a physical GPU, so the application behaves as if the GPU were local.
+
+\begin{algorithm}[H]
+\caption{Remote GPU Execution}
+\label{alg:remote_exec}
+\begin{algorithmic}[1]
+\REQUIRE Serialized request $S$
+\ENSURE Execution response $R$
+\STATE Receive request $S$
+\STATE Deserialize CUDA operation
+\STATE Reconstruct CUDA API call
+\STATE Execute operation on physical GPU
+\STATE Synchronize execution if required
+\STATE Collect outputs and status codes
+\STATE Package results into response $R$
+\STATE Send $R$ back to client
+\end{algorithmic}
+\end{algorithm}
+
+A major problem in remote GPU virtualization is keeping client-side memory references consistent with remote GPU memory. GPU memory resides on the server, so its addresses cannot be used directly by the client. Cricket solves this with a table that maps the virtual pointers visible to the client to the corresponding addresses on the server GPU. The table is an associative structure indexed by a handle assigned at allocation time, so lookups take constant time. Operations such as \path{cudaMalloc()}, \path{cudaFree()}, and \path{cudaMemcpy()} update the table, and all pointer arguments, including those passed to kernels, are translated before they reach the remote GPU.
+
+\subsubsection{Synchronization}
+Many CUDA programs rely on synchronization for correct execution. For functions such as \path{cudaDeviceSynchronize()} and \path{cudaStreamSynchronize()}, and for CUDA event operations, the server waits until all outstanding kernels and memory operations have finished before it responds. Synchronization calls are therefore always blocking from the client side. This keeps memory consistent, preserves execution order, and ensures that outputs are complete before they are returned. Stream identifiers are carried across the RPC boundary, so operations sent to different streams can still run concurrently on the remote device.
+
+\subsubsection{Response and Reconstruction}
+The server gathers the results into a response message, which can include kernel output buffers, CUDA return and error codes, synchronization status, device-to-host transfer results, and updated pointer mappings. The response returns over the same ONC RPC channel. Error codes pass through unchanged, so application-level error handling remains intact. The client shim then restores memory contents, updates its pointer mappings and runtime metadata, copies the results into the application's address space, and returns the appropriate CUDA status codes. The program continues without being aware of the virtualization layer.
+
+Since every intercepted call crosses the network, efficiency depends on round-trip latency and on the amount of data sent per call. Frequent small kernel launches and fine-grained synchronization cause higher overhead than coarse-grained, compute-bound operations. This characteristic is one reason for comparing Cricket with the High-Level Shim described next.
+
+\subsection{PyTorch-Level Path: High-Level Shim}
+
+The High-Level Shim is the software contribution of this work. It accelerates PyTorch applications through a gRPC channel to a remote server with a GPU. User models do not need to be modified, and the shim remains compatible with existing PyTorch workflows. Fig.~\ref{fig:shim_architecture} shows its architecture.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{python_flowchart.jpg}
+    \caption{Architecture of the PyTorch-level path (High-Level Shim).}
+    \label{fig:shim_architecture}
+\end{figure}
+
+\subsubsection{Interception via TorchDispatchMode}
+
+The interception layer is based on the PyTorch \path{TorchDispatchMode} API, which allows a custom dispatch mode to be pushed onto the global operator dispatch stack. PyTorch interception is commonly done by monkey patching the \path{torch} namespace or by overriding \path{__torch_function__}. These techniques are brittle and do not intercept ATen calls made by the framework itself. In contrast, \path{TorchDispatchMode} works at the dispatcher level. Once it is active, all ATen operations performed within its scope pass through a user-defined \path{__torch_dispatch__} function before they reach the native CPU or CUDA backend.
+
+This mechanism gives complete access to how operators are executed in PyTorch. It covers basic operations such as matrix multiplication, element-wise functions, and reductions, as well as in-place mutations and backward-pass gradient operations, without modification of the model or training loop.
+
+The \path{fake_cuda.enable(host, port)} call enables the framework and has two effects: it creates a persistent gRPC channel to the remote GPU server, and it activates the dispatch class \path{GPUShareMode}. From this point on, all PyTorch ATen operations are redirected to the network layer.
+
+\subsubsection{Initialization and Connection Setup}
+
+During initialization, the client performs a lightweight Transmission Control Protocol (TCP) check to ensure that the remote server can be reached before it opens the full gRPC channel. This reduces the time spent on failed connections. The client then creates a gRPC stub, a local proxy with the same interface as the remote service. The stub sends keep-alive pings and applies exponential backoff to calls that fail because of transient network instability.
+
+On the server side, the gRPC service starts with a thread pool executor, so that several RPCs can be processed concurrently. This multithreaded design avoids a bottleneck when the client sends many consecutive non-blocking operations. The server detects the available hardware with \path{torch.cuda.is_available()} and runs all received operations on the GPU if one is present, or on the CPU otherwise. It listens on all network interfaces (0.0.0.0) on port 4400, so it can be reached from any machine on the local network or a virtual private network.
+\verifynote{(1)~Port: the code uses 50055 and 50051. (2)~Security: replace pickle with Protobuf, add an operator allowlist, token authentication, and TLS (measure its latency cost), and make the interface configurable.}
+
+\subsubsection{Tensor Serialization and the Stateful Registry}
+
+A major challenge in remote tensor execution is minimizing the data transferred over the network. Serializing the raw bytes of every tensor argument on every call would cause unmanageable overhead in a typical training loop with millions of operations. The High-Level Shim therefore keeps a stateful tensor registry on the server, as shown in Fig.~\ref{fig:tensor_registry}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{tensor_registry.jpg}
+    \caption{Stateful tensor registry and UUID memory mapping in the High-Level Shim.}
+    \label{fig:tensor_registry}
+\end{figure}
+
+When a tensor argument has no remote identifier, its bytes are read directly through \path{ctypes} memory pointer access (\path{t.data_ptr()}) and added to the Protocol Buffers (Protobuf) message. This is dispatch-safe: it reads from the underlying C++ memory buffer without any ATen operation, which would otherwise cause infinite recursion within the dispatch hook. It also avoids the Python Global Interpreter Lock (GIL) during memory extraction, which gives high serialization throughput.
+
+The server does not send result data back to the client. It stores the result tensor in an in-process dictionary (\path{_SERVER_REGISTRY}) under a newly created universally unique identifier (UUID) and returns only this UUID as a \path{remote_id}, leaving \path{raw_data} deliberately empty. The client creates an empty shell tensor of the appropriate shape and data type and sets the \path{remote_id} as a Python attribute on it. The client-side \path{_CLIENT_REGISTRY} also maps the C++ address of a tensor (\path{t._cdata}) to its remote ID, so the ID can still be found if the Python wrapper object is garbage-collected and recreated by the interpreter.
+
+For later operations, the client serialization logic recognizes the \path{remote_id} and sends an empty data payload, so the server looks up the tensor in its registry instead of deserializing uploaded bytes. This avoids unnecessary host-to-server copies of intermediate tensors, which account for the majority of data in a deep learning forward and backward pass.
+\verifynote{Per-client sessions, cleanup on disconnect, timeouts and reconnect, and a memory quota.}
+
+\subsubsection{Operation Dispatch and Autograd Pipeline}
+
+Algorithm~\ref{alg:dispatch_pipeline} shows the end-to-end path of each shim operation. First, \path{__torch_dispatch__} receives the operation handle and its arguments, and the operation name is extracted as a dot-separated string (e.g., \path{aten.mm.default}). The argument tree, which can mix tensors and scalar values, is traversed with PyTorch's \path{pytree} utilities. Tensors are extracted and replaced by lightweight index references (\path{_TensorRef}), and the rest of the argument structure is serialized with \path{pickle}. The \path{tensor_to_proto} function converts each tensor to its Protobuf representation, using the registry.
+
+The server assigns identifiers to result tensors only. A tensor that the client uploads receives no identifier, so the prototype sends it again each time an operation uses it. This affects inputs and targets, and also weights until an in-place update gives them an identifier. In a linear regression training loop, for example, the input batch and the target batch were each sent twice per epoch. Returning identifiers for uploaded tensors would remove these repeated transfers.
+
+\begin{algorithm}[!t]
+\caption{Remote Operation Dispatch and Execution Pipeline}
+\label{alg:dispatch_pipeline}
+\begin{algorithmic}[1]
+\REQUIRE PyTorch ATen operation $Op$, argument tree $Args$
+\STATE \textbf{Client side (\texttt{TorchDispatchMode}):}
+\FOR{each node in $Args$}
+    \IF{node is a tensor}
+        \IF{node has \texttt{remote\_id} in \texttt{\_CLIENT\_REGISTRY}}
+            \STATE Replace with \texttt{\_TensorRef(remote\_id)}
+        \ELSE
+            \STATE Serialize raw bytes and map to new \texttt{OpRequest} element
+        \ENDIF
+    \ENDIF
+\ENDFOR
+\STATE Transmit \texttt{OpRequest} via gRPC to server
+\STATE \textbf{Server side:}
+\STATE Receive \texttt{OpRequest}
+\FOR{each argument in \texttt{OpRequest}}
+    \IF{argument is \texttt{\_TensorRef}}
+        \STATE Retrieve tensor from \texttt{\_SERVER\_REGISTRY}
+    \ELSIF{argument contains raw bytes}
+        \STATE Deserialize into PyTorch tensor (not kept after $Op$)
+    \ENDIF
+\ENDFOR
+\STATE Execute $Op$ on CUDA device
+\STATE Store result tensor in \texttt{\_SERVER\_REGISTRY} with a newly generated UUID
+\STATE Return \texttt{OpResult} containing UUID to client
+\STATE \textbf{Client side:}
+\STATE Materialize empty shell tensor
+\STATE Attach returned UUID to shell tensor in \texttt{\_CLIENT\_REGISTRY}
+\end{algorithmic}
+\end{algorithm}
+
+An advantage of interception at the ATen layer is that it works with PyTorch's autograd engine. The backward pass consists of primitive ATen operations (e.g., \path{aten.addmm_backward}), so the client handles it in the same way as the forward pass. The computational graph is built on the fly on the remote server, and gradients accumulate in the remote video random access memory (VRAM) without the client being aware of it.
+
+The server serializes the result in the same way that the client serializes a request. It registers the tensors and substitutes UUID references for them, pickles the non-tensor return object, and returns an \path{OpResult} message. On the client, deserialization cannot run on the main thread, because tensor creation factory functions (e.g., \path{torch.from_numpy}) are blocked within an active \path{TorchDispatchMode} context. The client therefore launches a short-lived daemon thread for the unpacking step. Since \path{TorchDispatchMode} is thread-local, no dispatch mode is active on the worker thread, and standard tensor creation works.
+\verifynote{Client-side UUIDs, asynchronous streaming, and batching: implement and measure each one separately.}
+
+\subsubsection{In-Place and View Operation Handling}
+
+Two classes of operations need additional handling: in-place mutations (e.g., \path{aten.copy_}, \path{aten.add_}) and memory-aliasing views (e.g., \path{aten.view}, \path{aten.transpose}, \path{aten.narrow}).
+
+When an operation modifies an existing tensor in place, the \path{remote_id} of the local tensor must change to reflect it. The interceptor detects such operations by checking the operation name suffix against a predefined set. If the suffix matches, the returned UUID is propagated back onto the input tensor, so the local shell tensor always points to its current server-side state.
+
+View operations return a new tensor header that points to the same underlying data. The server handles this through its native execution. The view tensor receives a new UUID in \path{_SERVER_REGISTRY}, while PyTorch ensures that it shares memory with the parent tensor on the GPU. This avoids duplicating VRAM during reshaping or slicing.
+
+\subsubsection{On-Demand Data Retrieval}
+
+User code eventually needs the actual value of a result tensor, for example, to print a loss value, evaluate an inference result, or save a checkpoint. In these cases, it explicitly calls \path{fake_cuda.sync(tensor)}. This sends a \path{FetchTensor} RPC, and the server retrieves the tensor from its registry, copies it from device memory to its host memory, and sends the raw bytes to the client. The client copies these bytes directly into the memory buffer of the local shell tensor with \path{ctypes.memmove}, filling the previously uninitialized memory in place. This form of lazy evaluation returns only the tensors that the application explicitly requests and so limits downstream communication.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Testbed}
+
+The experiments used a client--server configuration over a LAN. Three workloads (linear regression, Random Forest, and XGBoost) were executed locally and remotely with the same model configurations and input data. Local execution served as the baseline. Remote execution ran on the server GPU through Cricket and through the High-Level Shim. Table~\ref{tab:exp_config} lists the hardware, software, and network configuration.
+\verifynote{Exact CPU, GPU, RAM, OS, driver, CUDA, PyTorch, and Cricket versions of both machines. Was the client GPU disabled?}
+\verifynote{Network: measured Wi-Fi speed and RTT, wired Gigabit Ethernet, and added delay (0.5, 2, 5, and 10~ms).}
+
+\begin{table}[!t]
+\caption{Hardware, Software, and Network Configuration of the Experimental Setup}
+\label{tab:exp_config}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{|L{1.7cm}|Y|Y|}
+\hline
+\textbf{Parameter} & \textbf{CUDA Interception (Cricket)} & \textbf{High-Level Shim (PyTorch)} \\
+\hline
+\multicolumn{3}{|c|}{\textit{Hardware (client and server)}} \\
+\hline
+Machines & \multicolumn{2}{c|}{Two laptops, identical configuration} \\
+\hline
+CPU & \multicolumn{2}{c|}{Intel Core i7, 14th Gen} \\
+\hline
+GPU & \multicolumn{2}{c|}{NVIDIA RTX 4060} \\
+\hline
+RAM & \multicolumn{2}{c|}{16 GB} \\
+\hline
+\multicolumn{3}{|c|}{\textit{Software}} \\
+\hline
+Operating system & Ubuntu 22.04 LTS (Jammy Jellyfish), required for \path{LD_PRELOAD} & Windows 11 \\
+\hline
+Interception layer & \path{LD_PRELOAD} shim (CUDA runtime/driver API) & \path{TorchDispatchMode} (ATen dispatch) \\
+\hline
+RPC protocol & ONC RPC (XDR) & gRPC (Protobuf), port 4400 \\
+\hline
+\multicolumn{3}{|c|}{\textit{Network}} \\
+\hline
+Link & \multicolumn{2}{c|}{IEEE 802.11 wireless LAN} \\
+\hline
+Connection speed & \multicolumn{2}{c|}{100 Mbps} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Workloads}
+
+The effectiveness of a GPU remoting framework depends on data transfer volume, kernel launch frequency, synchronization overhead, and computational intensity, and not only on the amount of computation. A framework that works well with one execution pattern may behave differently with another. We therefore selected three workloads of increasing computational and architectural complexity, which represent iterative optimization, ensemble averaging, and sequential boosting.
+
+\subsubsection{Linear Regression}
+Linear regression provides a controlled and highly interpretable test of remote execution. With fixed initialization, learning rate, and training data, the model gives deterministic results, so correctness can be confirmed by comparing the parameters from local and remote runs. The learned parameters also have a clear meaning for the synthetic data, which makes differences easy to identify without extensive statistical analysis. Training is iterative, and each epoch involves host--GPU interaction for gradient computation, synchronization, and parameter updates. For small data sets, network latency and communication dominate the execution time, which makes this workload a good test of the remoting protocol. It was particularly useful for evaluating the effect of moving gradient reduction entirely onto the GPU, which significantly reduced host--device communication and network traffic.
+
+\subsubsection{Random Forest Regression}
+Random Forest regression differs fundamentally from dense numerical computation. It uses ensembles of decision trees with data-dependent control flow, conditional branching, and irregular memory access. Memory access efficiency and control divergence can therefore limit performance more than arithmetic throughput. Random Forests are also robust, easy to interpret, and widely used in practice. Including them shows whether the system remains useful for machine learning tasks that are not optimized for dense tensor operations.
+
+\subsubsection{XGBoost-Style Gradient Boosting}
+The final workload is a gradient boosting model similar to XGBoost, one of the most popular machine learning algorithms in industrial and scientific use. Unlike Random Forests, which train their trees independently, gradient boosting builds trees one by one, with each new tree correcting the errors of the previous ones. Each stage depends directly on the output of the preceding one, which leads to frequent synchronization between computation and data movement. The workload is therefore a useful stress test of how a remoting framework handles sequential dependencies.
+\verifynote{Add an MLP on MNIST, ResNet-18 on CIFAR-10, and a small transformer, with batch sizes from 32 to 512.}
+
+\subsection{Experimental Parameters}
+
+Table~\ref{tab:parameters} lists the parameter values and the reason for each choice. The three models were each run on both execution paths, which gives six experiments. The values were chosen to stress the remoting layer and not the compute layer, so the local baselines are deliberately small. For linear regression, an earlier implementation ran 10,000 epochs and needed 40,000 Cricket RPC round trips, or four per epoch (one kernel launch, one synchronization, and two \path{cudaMemcpyDtoH} calls). Moving gradient reduction onto the device allowed 1,000 epochs with 3,000 round trips at equivalent accuracy.
+\verifynote{3,000 round trips here, but 3 operations in Table~\ref{tab:ops_sent}. Count the real CUDA calls.}
+
+\begin{table}[!t]
+\caption{Experimental Parameters}
+\label{tab:parameters}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{|L{2.0cm}|L{1.75cm}|Y|}
+\hline
+\textbf{Parameter} & \textbf{Value} & \textbf{Reason} \\
+\hline
+Batch size & 32 & Keeps local time near zero (0.01--3.34~ms), so network latency is exposed; matches the original validation script \\
+\hline
+Random seed & 42 & Arbitrary; gives identical weights, inputs, and targets in local and remote runs \\
+\hline
+Correctness tolerance & $1\times10^{-5}$ (absolute) & About 84 times the float32 machine epsilon ($1.19\times10^{-7}$); allows for accumulated rounding error \\
+\hline
+Number of trees & 5 (Random Forest), 10 (XGBoost) & Gives a controlled structural difference at low computational cost \\
+\hline
+Tree depth & 3 (7 split nodes, 8 leaves) & Exercises conditional branching while limiting each tree to 22 parameters \\
+\hline
+Input features (tree models) & 10 & A $32\times10$ input is only 1.25~KB, so input transfer does not mask per-operation cost \\
+\hline
+Epochs (linear regression) & 1,000 & Reduces the loss from 28.97 to 0.02 on the synthetic data ($y=2.5x+1.3$, $x\in[-5,5]$) \\
+\hline
+Learning rate (linear regression) & 0.001 & Reduces the loss steadily without overshooting \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Evaluation Metrics}
+
+The metrics cover the most important aspects of remote GPU execution. Numerical correctness is assessed by comparing remote results with the local baseline. The number of transmitted operations and the network payload measure communication overhead. Execution latency, per-operation latency, throughput, and slowdown ratio measure performance. Transparency, meaning the ability to inspect and validate individual operations, is also considered because it distinguishes the two approaches.
+
+The total number of transmitted operations is
+\begin{equation}
+N_{\text{ops}} = \sum_{i=1}^{k} n_i,
+\label{eq:total_operations}
+\end{equation}
+where $k$ is the number of distinct operation types that a workload sends to the server and $n_i$ is the number of times that type~$i$ is sent. For the High-Level Shim, one operation is one ATen call forwarded in one \path{OpRequest}. A lower $N_{\text{ops}}$ means fewer communication events between the client and the server.
+
+The average per-operation latency is
+\begin{equation}
+L_{\text{op}} = \frac{T_{\text{remote}}}{N_{\text{ops}}},
+\label{eq:per_op_latency}
+\end{equation}
+where $L_{\text{op}}$ is given in milliseconds per operation and $T_{\text{remote}}$ is the wall-clock time of the remote workload, measured on the client. It includes serialization, network transfer, server execution, and retrieval of the results, but not the initial connection setup.
+
+The throughput is
+\begin{equation}
+\Theta = \frac{B\,E}{T_{\text{remote}}},
+\label{eq:throughput}
+\end{equation}
+where $\Theta$ is given in samples per second, $B$ is the batch size (32 samples), and $E$ is the number of times the batch is processed in one run. $E$ is 1,000 for linear regression, which is one pass per epoch (the final loss evaluation is not counted), and 1 for Random Forest and XGBoost.
+
+The slowdown ratio is
+\begin{equation}
+S = \frac{T_{\text{remote}}}{T_{\text{local}}},
+\label{eq:slowdown_ratio}
+\end{equation}
+where $S$ is dimensionless and $T_{\text{local}}$ is the wall-clock time of the same workload without remoting. A value above one means that remote execution takes longer than local execution.
+
+To separate the sources of delay, the remote time is modeled as
+\begin{equation}
+T_{\text{remote}} \approx N_{\text{ops}}\,\mathrm{RTT} + \frac{D}{W} + T_{\text{compute}},
+\label{eq:latency_model}
+\end{equation}
+where $\mathrm{RTT}$ is the network round-trip time in seconds, $D$ is the total size of the request and response messages in bits, without transport-protocol headers, $W$ is the effective network bandwidth in bits per second, and $T_{\text{compute}}$ is the execution time on the server in seconds. The first term assumes one blocking round trip per operation. It is reduced by sending fewer operations, for example through batching. The second term is reduced by sending less data. Serialization cost is not modeled separately, and the few additional round trips that retrieve final results are neglected.
+
+\subsection{Validation Procedure}
+
+A validation script checks that the remote execution path is numerically equivalent to the local one. The random seed is fixed for both forward passes, and nondeterministic CUDA operations, such as \path{atomicAdd} in parallel reductions, are avoided. The local CPU baseline and the remote GPU execution use the same model and input tensor. After the remote result is synchronized to the client, output shape, loss values, and maximum element-wise difference are compared, and \path{torch.allclose()} is applied with an absolute tolerance of $1\times10^{-5}$.
+
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Predictive Performance and Numerical Correctness}
+
+To confirm adequate convergence, all workloads were evaluated over 25 independent runs with varying random seeds. Table~\ref{tab:predictive} reports the coefficient of determination ($R^2$) and the root mean square error (RMSE) as mean and standard deviation (SD).
+\verifynote{Rerun through the shim: the Random Forest and XGBoost values below are from scikit-learn on a CPU. Use the same model and data as Cricket.}
+
+\begin{table}[!t]
+\caption{Baseline Predictive Performance of the Evaluation Workloads (25 Runs)}
+\label{tab:predictive}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Model} & \textbf{$R^2$ (Mean $\pm$ SD)} & \textbf{RMSE (Mean $\pm$ SD)} \\
+\hline
+\multicolumn{3}{|c|}{\textit{CUDA Interception (Cricket)}} \\
+\hline
+Random Forest     & $0.9946 \pm 0.0011$ & $0.5315 \pm 0.0520$ \\
+XGBoost           & $0.9938 \pm 0.0013$ & $0.5668 \pm 0.0611$ \\
+Linear Regression & $0.9959 \pm 0.0010$ & $0.4583 \pm 0.0514$ \\
+\hline
+\multicolumn{3}{|c|}{\textit{High-Level Shim}} \\
+\hline
+Random Forest     & $0.8575 \pm 0.0202$ & $3.1759 \pm 0.1746$ \\
+XGBoost           & $0.5374 \pm 0.0125$ & $5.7411 \pm 0.1809$ \\
+Linear Regression & \verifytext{mean $\pm$ SD} & \verifytext{mean $\pm$ SD} \\
+\hline
+\end{tabular}
+\end{table}
+
+All six experiments returned a [PASS] status on every validation check. Output shapes matched, and loss values and element-wise differences were either exactly zero or within floating-point tolerance. The largest element-wise difference was $1.79\times10^{-7}$, which is well below the $1\times10^{-5}$ tolerance and close to the float32 machine epsilon. Serialization, network transmission, and remote CUDA execution therefore introduced no meaningful numerical error in either approach.
+
+For linear regression, each run trains a one-input linear model for 1,000 epochs with one full-batch gradient step per epoch. The loss falls from 28.973 to 0.0213, and the learned model is $y=2.506x+1.153$. The slope is close to its true value of 2.5, and the intercept is still approaching 1.3. Figs.~\ref{fig:py_lr} and~\ref{fig:cricket_lr} show the terminal outputs for linear regression.
+\verifynote{Replace both linear regression screenshots.}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{py_lr.jpg}
+\caption{Terminal output of the High-Level Shim for linear regression.}
+\label{fig:py_lr}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{cricket_lr.jpg}
+\caption{Terminal output of Cricket for linear regression.}
+\label{fig:cricket_lr}
+\end{figure}
+
+\subsection{Transmitted Operations}
+
+The two architectures differ mainly in how they send computational instructions over the network. Table~\ref{tab:ops_sent} and Fig.~\ref{fig:total_operations} show the total number of operations, as defined in (\ref{eq:total_operations}), for each workload.
+
+\begin{table}[!t]
+\caption{Total Operations Sent per Workload}
+\label{tab:ops_sent}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|l|c|}
+\hline
+\textbf{Approach} & \textbf{Model} & \textbf{Total Ops Sent} \\
+\hline
+\multirow{3}{*}{\shortstack[l]{CUDA Interception\\(Cricket)}}
+ & Random Forest & 3 \\
+ & XGBoost & 3 \\
+ & Linear Regression & 3 \\
+\hline
+\multirow{3}{*}{High-Level Shim}
+ & Random Forest & 258 \\
+ & XGBoost & 532 \\
+ & Linear Regression & 18,003 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{totaloperationsgraph.png}
+\caption{Total operations transmitted during remote execution by the High-Level Shim and Cricket for all evaluated models.}
+\label{fig:total_operations}
+\verifynote{Update graph: linear regression through the shim is 18,003.}
+\end{figure}
+
+The High-Level Shim intercepts PyTorch operations at the ATen level and sends 18,003 operations for linear regression (18 per epoch), 532 for XGBoost, and 258 for Random Forest. For the two tree-based models, the ratio of almost 2:1 follows the ratio of their tree counts (10 to 5). Cricket recorded three operations for every workload. Cricket forwards the CUDA calls that a workload issues, and the intermediate computations take place inside the kernels, so few requests cross the network. Fewer remote requests mean less communication overhead and fewer synchronization points.
+
+The higher operation count of the High-Level Shim has a benefit. Each operation is individually addressable and can be inspected, timed, and validated at the client. With CUDA-level interception, the intermediate computations within the kernels are not visible to the client.
+
+\subsection{Execution Latency}
+
+Table~\ref{tab:latency} compares local execution time with remote execution latency over the network.
+
+\begin{table}[!t]
+\caption{Local and Remote Execution Time}
+\label{tab:latency}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{|l|l|c|c|}
+\hline
+\textbf{Approach} & \textbf{Model} & \textbf{Local (ms)} & \textbf{Remote (ms)} \\
+\hline
+\multirow{3}{*}{\shortstack[l]{CUDA Interception\\(Cricket)}}
+ & Random Forest     & 0.01 & 20.08 \\
+ & XGBoost           & 0.02 & 27.80 \\
+ & Linear Regression & 0.01 & 63.79 \\
+\hline
+\multirow{3}{*}{High-Level Shim}
+ & Random Forest     & 2.31 & 8142.38 \\
+ & XGBoost           & 3.34 & 13625.57 \\
+ & Linear Regression & \verifytext{ms} & \verifytext{ms} \\
+\hline
+\end{tabular}
+\end{table}
+\verifynote{Linear regression values from \path{validate_linear_regression.py}. All timings: warm-up, 20--30 runs, mean $\pm$ SD, and one shared local baseline for both paths.}
+
+Cricket achieves much lower absolute remote latency (20.08--63.79~ms) than the High-Level Shim (8142.38--\verifytext{LR ms}~ms), because fewer operations mean fewer network round trips. The higher latency of the High-Level Shim is the cost of per-operation visibility, validation, and PyTorch-level compatibility. Where iterative debugging, fine-grained profiling, or step-wise correctness verification is required, this overhead can be an acceptable price for a diagnostic capability that CUDA-level interception does not provide.
+
+Table~\ref{tab:derived} lists the per-operation latency and the throughput, calculated with (\ref{eq:per_op_latency}) and (\ref{eq:throughput}) from the values in Tables~\ref{tab:ops_sent} and~\ref{tab:latency}. For the High-Level Shim, the average time per operation is 31.56~ms for Random Forest and 25.61~ms for XGBoost.
+
+\begin{table}[!t]
+\caption{Per-Operation Latency and Throughput of Remote Execution}
+\label{tab:derived}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|l|c|c|}
+\hline
+\textbf{Approach} & \textbf{Model} & \textbf{$L_{\text{op}}$ (ms)} & \textbf{$\Theta$ (samples/s)} \\
+\hline
+\multirow{3}{*}{\shortstack[l]{CUDA Interception\\(Cricket)}}
+ & Random Forest     & 6.69 & 1593.63 \\
+ & XGBoost           & 9.27 & 1151.08 \\
+ & Linear Regression & 21.26 & \verifytext{samples/s} \\
+\hline
+\multirow{3}{*}{High-Level Shim}
+ & Random Forest     & 31.56 & 3.93 \\
+ & XGBoost           & 25.61 & 2.35 \\
+ & Linear Regression & \verifytext{ms} & \verifytext{samples/s} \\
+\hline
+\end{tabular}
+\end{table}
+\verifynote{Split the time per operation into serialization, network, server, and deserialization, and explain the roughly 31~ms.}
+
+\subsection{Network Payload}
+
+Operation count determines round-trip delay, whereas payload size determines bandwidth use. Table~\ref{tab:network_payload} gives the total data sent and received for each model.
+
+\begin{table}[!t]
+\caption{Total Network Payload Transferred}
+\label{tab:network_payload}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|l|c|}
+\hline
+\textbf{Approach} & \textbf{Model} & \textbf{Total Network (KB)} \\
+\hline
+\multirow{3}{*}{\shortstack[l]{CUDA Interception\\(Cricket)}}
+ & Random Forest & 1.93 \\
+ & XGBoost & 2.36 \\
+ & Linear Regression & 2.36 \\
+\hline
+\multirow{3}{*}{High-Level Shim}
+ & Random Forest & 116.81 \\
+ & XGBoost & 238.65 \\
+ & Linear Regression & \verifytext{KB} \\
+\hline
+\end{tabular}
+\end{table}
+
+Cricket transmits substantially less data (1.93--2.36~KB) than the High-Level Shim (116.81--\verifytext{LR KB}~KB). The difference comes mainly from the metadata attached to each of the 258--18,003 gRPC calls and not from the tensor data itself. Although the payload of the High-Level Shim is at least about two orders of magnitude larger, it remains well within the capacity of modest Wi-Fi or Gigabit Ethernet links. Operation count, and not payload size, is therefore the dominant source of overhead for these workloads. Per-operation transparency can be obtained without bandwidth demands that would be prohibitive on commodity LAN hardware.
+
+The latency model in (\ref{eq:latency_model}) supports this reading. At the nominal link speed of 100~Mbps, the transfer term $D/W$ is about 9.6~ms for Random Forest and 19.6~ms for XGBoost through the High-Level Shim. Both are below 0.2\% of the measured remote times, so the remaining time comes from the per-operation term and from server execution.
+\verifynote{Compare the model with measured RTT, bandwidth, and $T_{\text{compute}}$.}
+
+\subsection{Slowdown Relative to Local Execution}
+
+Table~\ref{tab:slowdown_ratio} shows the slowdown ratio defined in (\ref{eq:slowdown_ratio}) for both architectures.
+
+\begin{table}[!t]
+\caption{Relative Slowdown Ratio}
+\label{tab:slowdown_ratio}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|l|l|c|}
+\hline
+\textbf{Approach} & \textbf{Model} & \textbf{Slowdown Ratio} \\
+\hline
+\multirow{3}{*}{\shortstack[l]{CUDA Interception\\(Cricket)}}
+ & Random Forest & $3483.14\times$ \\
+ & XGBoost & $1563.76\times$ \\
+ & Linear Regression & $6729.22\times$ \\
+\hline
+\multirow{3}{*}{High-Level Shim}
+ & Random Forest & $3531.87\times$ \\
+ & XGBoost & $4077.19\times$ \\
+ & Linear Regression & \verifytext{ratio} \\
+\hline
+\end{tabular}
+\end{table}
+
+Both architectures show slowdown ratios in the thousands. The local workloads finish in at most a few milliseconds, so any network round trip dominates the ratio regardless of architecture.
+
+These ratios should be interpreted with care. Each path is normalized to its own local baseline, and the baselines for Cricket are close to zero (0.01--0.02~ms). The ratios for Cricket vary from $1563.76\times$ to $6729.22\times$ even though each workload records the same three operations. The slowdown ratio is therefore highly sensitive to the baseline and is not, on its own, a reliable indicator of architectural superiority. It should be read together with the absolute latencies in Table~\ref{tab:latency}.
+
+For the High-Level Shim, the local baseline runs the same program on the client CPU and is timed once with \path{time.perf_counter()}.
+
+\subsection{Trade-Offs Between the Two Approaches}
+
+The results in Tables~\ref{tab:ops_sent}--\ref{tab:slowdown_ratio} show a trade-off and not a simple performance ranking. CUDA-level interception gives lower absolute latency and smaller payloads. It suits latency-sensitive, production-style CUDA workloads in which the internal computation can remain a black box.
+
+The High-Level Shim operates at the PyTorch dispatch layer and sends each ATen operation individually. This lets researchers follow the whole execution graph and intercept, log, and verify individual operations, which CUDA-level interception does not allow. Its payload is easily handled by commodity LAN hardware, although its latency is far higher. It is the better choice where research, debugging, and validation are the priorities.
+
+Both approaches preserve numerical correctness, so the choice between them depends on the required balance of latency, transparency, and generality. CUDA-level interception applies to CUDA applications in general, whereas the High-Level Shim supports only PyTorch workloads.
+\verifynote{Baselines: PyTorch RPC and GVirtuS, and rCUDA if a license is available.}
+
+\subsection{Cost Considerations}
+
+Most laboratories and educational institutions cannot afford a dedicated high-performance GPU for every workstation, because each one can cost between Rs.~1~lakh and Rs.~25~lakh. Local GPUs are also often idle during development, when much of the time goes into programming and debugging. Equipping a team of ten with one GPU each would cost between Rs.~10~lakh and Rs.~2.5~crore. With the proposed framework, the same ten users could instead access a single GPU server from their existing CPU-only laptops. The multithreaded server accepts requests from clients as they arrive, which would make better use of the GPU. Because interception works with the existing PyTorch architecture, organizations would not need to refactor their code. We have not yet evaluated multiple simultaneous clients, so these savings remain an estimate.
+\verifynote{Test 1, 2, 4, and 8 clients: throughput, latency, fairness, GPU use, and memory.}
+
+Overall, the experiments show that transparent remote execution is feasible on widely available LAN equipment, without specialized networking or recurring cloud charges. They also give a direct comparison of CUDA-level and framework-level interception in terms of generality, execution performance, debugging visibility, and cost.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presented TensorBridge, a peer-to-peer framework for transparent remote GPU execution of PyTorch workloads over commodity LANs, and compared two interception levels: the existing Cricket system at the CUDA level and our High-Level Shim at the PyTorch dispatch level. Across linear regression, Random Forest, and XGBoost, both preserved numerical correctness, with a maximum element-wise difference of $1.79\times10^{-7}$. Cricket had far lower remote latency (20.08--63.79~ms against 8.14--\verifytext{LR s}~s) and payload (1.93--2.36~KB against 116.81--\verifytext{LR KB}~KB), which makes it suitable for latency-critical use. The High-Level Shim sends up to 18,003 operations per workload, but it gives operation-level transparency for debugging and validation while its bandwidth use stays well within standard LAN limits.
+
+Future work includes supporting multi-client sessions, evaluating larger deep learning models, reducing the overhead of the High-Level Shim through batching and compression, and exploring hybrid designs that combine the low latency of CUDA-level execution with on-demand transparency.
+
+\begin{thebibliography}{26}
+
+\bibitem{cricket}
+N.~Eiling, J.~Baude, S.~Lankes, and A.~Monti, ``Cricket: A virtualization layer for distributed execution of CUDA applications with checkpoint/restart support,'' \emph{Concurrency Comput., Pract. Exper.}, vol.~34, no.~14, 2022, Art. no. e6474, doi: \path{10.1002/cpe.6474}.
+
+\bibitem{rcuda}
+A.~J. Pe\~na, C.~Rea\~no, F.~Silla, R.~Mayo, E.~S. Quintana-Ort\'i, and J.~Duato, ``A complete and efficient CUDA-sharing solution for HPC clusters,'' \emph{Parallel Comput.}, vol.~40, no.~10, pp.~574--588, Dec. 2014, doi: \path{10.1016/j.parco.2014.09.011}.
+
+\bibitem{duato}
+J.~Duato, A.~J. Pe\~na, F.~Silla, R.~Mayo, and E.~S. Quintana-Ort\'i, ``Performance of CUDA virtualized remote GPUs in high performance clusters,'' in \emph{Proc. Int. Conf. Parallel Process. (ICPP)}, Sep. 2011, pp.~365--374, doi: \path{10.1109/ICPP.2011.58}.
+
+\bibitem{silla}
+F.~Silla, J.~Prades, S.~Iserte, and C.~Rea\~no, ``Remote GPU virtualization: Is it useful?'' in \emph{Proc. 2nd IEEE Int. Workshop High-Perform. Interconnection Netw. Exascale Big-Data Era (HiPINEB)}, Mar. 2016, pp.~41--48, doi: \path{10.1109/HIPINEB.2016.8}.
+
+\bibitem{gpuvm}
+Y.~Suzuki, S.~Kato, H.~Yamada, and K.~Kono, ``GPUvm: GPU virtualization at the hypervisor,'' \emph{IEEE Trans. Comput.}, vol.~65, no.~9, pp.~2752--2766, Sep. 2016, doi: \path{10.1109/TC.2015.2506582}.
+
+\bibitem{gkvm}
+H.-C. Hsu and C.-R. Lee, ``G-KVM: A full GPU virtualization on KVM,'' in \emph{Proc. IEEE Int. Conf. Comput. Inf. Technol. (CIT)}, Dec. 2016, pp.~545--552, doi: \path{10.1109/CIT.2016.30}.
+
+\bibitem{qcuda}
+Y.-S. Lin, C.-Y. Lin, C.-R. Lee, and Y.-C. Chung, ``qCUDA: GPGPU virtualization for high bandwidth efficiency,'' in \emph{Proc. IEEE Int. Conf. Cloud Comput. Technol. Sci. (CloudCom)}, Dec. 2019, pp.~95--102, doi: \path{10.1109/CloudCom.2019.00025}.
+
+\bibitem{ckpt}
+Y.~Yang, D.~Du, H.~Song, and Y.~Xia, ``On-demand and parallel checkpoint/restore for GPU applications,'' in \emph{Proc. ACM Symp. Cloud Comput. (SoCC)}, Nov. 2024, pp.~415--433, doi: \path{10.1145/3698038.3698510}.
+
+\bibitem{kennedy}
+J.~Kennedy, V.~Sharma, B.~Varghese, and C.~Rea\~no, ``Multi-tier GPU virtualization for deep learning in cloud-edge systems,'' \emph{IEEE Trans. Parallel Distrib. Syst.}, vol.~34, no.~7, pp.~2107--2123, Jul. 2023, doi: \path{10.1109/TPDS.2023.3274957}.
+
+\bibitem{netreq}
+T.~Wang, Z.~Chen, X.~Wei, J.~Gu, R.~Chen, and H.~Chen, ``Characterizing network requirements for GPU API remoting in AI applications,'' 2024, \emph{arXiv:2401.13354}, doi: \path{10.48550/arXiv.2401.13354}.
+
+\bibitem{gleam}
+Z.~Xu \emph{et al.}, ``Gleam: Adaptive network-efficient CUDA API remoting for cross-device GPU sharing over LANs,'' 2026, \emph{arXiv:2607.23115}, doi: \path{10.48550/arXiv.2607.23115}.
+
+\bibitem{wici}
+Y.~Shen, W.~Li, K.~Xu, and Z.~Meng, ``WiCi: Wireless GPU computing infrastructure,'' 2026, \emph{arXiv:2608.24204}, doi: \path{10.48550/arXiv.2608.24204}.
+
+\bibitem{pool}
+Q.~Zhang, X.~Chen, D.~Wang, and X.~Lin, ``Efficient resource utilization through GPU resource pooling management and control engine,'' in \emph{Proc. 4th Int. Symp. Comput. Appl. Inf. Technol. (ISCAIT)}, Mar. 2025, pp.~2136--2141, doi: \path{10.1109/ISCAIT64916.2025.11010409}.
+
+\bibitem{gpunion}
+Y.~Li, Y.~Zhang, H.~Liao, D.~Guo, and G.~Tang, ``GPUnion: Autonomous GPU sharing on campus,'' in \emph{Proc. 24th ACM Workshop Hot Topics Netw. (HotNets)}, Nov. 2025, pp.~96--103, doi: \path{10.1145/3772356.3772403}.
+
+\bibitem{heshare}
+Z.~Jiang, Z.~Cai, H.~Zhao, B.~Zhang, T.~Wu, Y.~Qiang, R.~Ma, H.~Guan, and R.~Buyya, ``HeShare: Energy-aware and efficient multi-task GPU sharing in heterogeneous GPU-based computing systems,'' \emph{IEEE Trans. Comput.}, vol.~75, no.~3, pp.~776--787, Mar. 2026, doi: \path{10.1109/TC.2025.3628924}.
+
+\bibitem{kubegpu}
+W.~Shen, Z.~Liu, Y.~Tan, Z.~Luo, and Z.~Lei, ``KubeGPU: Efficient sharing and isolation mechanisms for GPU resource management in container cloud,'' \emph{J. Supercomput.}, vol.~79, no.~1, pp.~591--625, 2023, doi: \path{10.1007/s11227-022-04682-2}.
+
+\bibitem{gsaas}
+S.~Iserte, R.~Pe\~na-Ortiz, J.~Guti\'errez-Aguado, J.~M. Claver, and R.~Mayo, ``GSaaS: A service to cloudify and schedule GPUs,'' \emph{IEEE Access}, vol.~6, pp.~39762--39774, 2018, doi: \path{10.1109/ACCESS.2018.2855261}.
+
+\bibitem{astraea}
+Z.~Ye, P.~Sun, W.~Gao, T.~Zhang, X.~Wang, S.~Yan, and Y.~Luo, ``ASTRAEA: A fair deep learning scheduler for multi-tenant GPU clusters,'' \emph{IEEE Trans. Parallel Distrib. Syst.}, vol.~33, no.~11, pp.~2781--2793, Nov. 2022, doi: \path{10.1109/TPDS.2021.3136245}.
+
+\bibitem{migrator}
+T.~Wang, S.~Li, B.~Li, Y.~Dai, A.~Li, G.~Yuan, Y.~Ding, Y.~Zhang, and X.~Tang, ``Improving GPU multi-tenancy through dynamic multi-instance GPU reconfiguration,'' 2024, \emph{arXiv:2407.13126}, doi: \path{10.48550/arXiv.2407.13126}.
+
+\bibitem{smss}
+Z.~Cai, Z.~Chen, R.~Ma, and H.~Guan, ``SMSS: Stateful model serving in metaverse with serverless computing and GPU sharing,'' \emph{IEEE J. Sel. Areas Commun.}, vol.~42, no.~3, pp.~799--811, Mar. 2024, doi: \path{10.1109/JSAC.2023.3345401}.
+
+\bibitem{slob}
+P.~Jiang, H.~Wang, Z.~Cai, L.~Gao, W.~Zhang, R.~Ma, and X.~Zhou, ``SLoB: Suboptimal load balancing scheduling in local heterogeneous GPU clusters for large language model inference,'' \emph{IEEE Trans. Comput. Social Syst.}, vol.~11, no.~6, pp.~7941--7951, Dec. 2024, doi: \path{10.1109/TCSS.2024.3423749}.
+
+\bibitem{muxserve}
+J.~Duan, R.~Lu, H.~Duanmu, X.~Li, X.~Zhang, D.~Lin, I.~Stoica, and H.~Zhang, ``MuxServe: Flexible spatial-temporal multiplexing for multiple LLM serving,'' 2024, \emph{arXiv:2404.02015}, doi: \path{10.48550/arXiv.2404.02015}.
+
+\bibitem{aegaeon}
+Y.~Xiang \emph{et al.}, ``Aegaeon: Effective GPU pooling for concurrent LLM serving on the market,'' in \emph{Proc. ACM SIGOPS 31st Symp. Oper. Syst. Princ. (SOSP)}, Oct. 2025, pp.~1030--1045, doi: \path{10.1145/3731569.3764815}.
+
+\bibitem{ptrpc}
+P.~Damania \emph{et al.}, ``PyTorch RPC: Distributed deep learning built on tensor-optimized remote procedure calls,'' in \emph{Proc. Mach. Learn. Syst. (MLSys)}, vol.~5, 2023. [Online]. Available: \url{https://proceedings.mlsys.org/paper_files/paper/2023/hash/47d096470b10eba0c1805697c4445101-Abstract-mlsys2023.html}
+% No DOI exists for MLSys 2023 papers, so the official URL is given.
+
+\bibitem{pt2}
+J.~Ansel \emph{et al.}, ``PyTorch 2: Faster machine learning through dynamic Python bytecode transformation and graph compilation,'' in \emph{Proc. 29th ACM Int. Conf. Archit. Support Program. Lang. Oper. Syst. (ASPLOS)}, vol.~2, Apr. 2024, pp.~929--947, doi: \path{10.1145/3620665.3640366}.
+
+\bibitem{graphmend}
+S.~Kashmira, J.~Dantanarayana, T.~Sathiyalogeswaran, K.~Flautner, L.~Tang, and J.~Mars, ``GraphMend: Code transformations for fixing graph breaks in PyTorch 2,'' 2025, \emph{arXiv:2509.16248}, doi: \path{10.48550/arXiv.2509.16248}.
+
+\end{thebibliography}
+
+% ---------------- AUTHOR BIOGRAPHIES ----------------
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{akshay.jpeg}}]{Akshay Avinash}
+is currently pursuing a bachelor's degree in computer science and engineering at R. V. College of Engineering, Bengaluru, where he is in his third year. His research interests include distributed systems, GPU virtualization, systems for machine learning, and high-performance computing. He has worked on projects involving remote GPU execution over commodity local area networks, including CUDA API interception and PyTorch dispatch-level tensor remoting using gRPC. He is particularly interested in making GPU compute more accessible to students and resource-constrained research groups, and in building efficient, transparent infrastructure that bridges low-level systems engineering and modern deep learning frameworks.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{kevin.jpeg}}]{Kevin Manu Mathew}
+is a student at R. V. College of Engineering, Bengaluru. His academic interests include artificial intelligence, machine learning, automated machine learning (AutoML), and software development. He is passionate about developing intelligent systems and exploring automation techniques to simplify complex computational tasks. He has worked on projects involving AutoML, focusing on automating data preprocessing, model selection, and hyperparameter optimization to streamline the machine learning workflow.
+
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{aarti.jpeg}}]{Aarti Shirvante Pai}
+is a student of computer science and engineering at R. V. College of Engineering, Bengaluru. She has a strong interest in artificial intelligence, retrieval-augmented generation (RAG), and intelligent AI systems. She is particularly interested in developing context-aware applications that combine large language models (LLMs) with information retrieval techniques to provide accurate and relevant responses. Her interests include building AI-powered applications, exploring modern AI frameworks, and designing practical solutions that address real-world problems through intelligent automation.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{abhilasha.jpeg}}]{Abhilasha Shrestha}
+is a student at R. V. College of Engineering, Bengaluru. Her academic and research interests include artificial intelligence, machine learning, natural language processing, and cybersecurity. She is interested in exploring emerging technologies and developing intelligent, practical solutions to real-world problems. She is enthusiastic about research and continuously expanding her knowledge of artificial intelligence and software development.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{anupama.jpeg}}]{Dr. S. Anupama Kumar}
+is an Associate Professor in the Department of Artificial Intelligence and Machine Learning at R. V. College of Engineering, Bengaluru. Her research interests include machine learning, data mining, big data analytics, natural language processing, and educational data analytics. She has published extensively in these areas and actively contributes to research, innovation, and academic mentoring.
+\end{IEEEbiography}
+
+\EOD
+
+\end{document}

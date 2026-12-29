@@ -1,0 +1,2843 @@
+{
+  "date": "2026-12-27T18:38:42+00:00",
+  "config": {
+    "mode": "both",
+    "runs": 10,
+    "iters": 5,
+    "warmup": 1,
+    "batch_size": 32,
+    "seed": 42,
+    "local_device": "cpu",
+    "optimizer": "SGD, momentum 0.9",
+    "precision": "float32",
+    "learning_rate": {
+      "cnn": 0.01,
+      "transformer": 0.01
+    }
+  },
+  "client": {
+    "device": "cpu",
+    "gpu": "none used",
+    "gpu_driver": "",
+    "cuda": "",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-1255U",
+    "logical_cpus": 4,
+    "torch_threads": 2,
+    "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+    "python": "3.12.16",
+    "torch": "2.9.1",
+    "grpc": "1.86.1"
+  },
+  "server": {
+    "device": "cpu",
+    "gpu": "none used",
+    "gpu_driver": "",
+    "cuda": "",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-1255U",
+    "logical_cpus": 4,
+    "torch_threads": 2,
+    "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+    "python": "3.12.16",
+    "torch": "2.9.1",
+    "grpc": "1.86.1"
+  },
+  "network": {
+    "link": "loopback (client and server on the same machine)",
+    "loopback": true,
+    "rtt_ms_median": 0.9068510000815877,
+    "rtt_ms_mean": 0.9335013600048114,
+    "rtt_ms_sd": 0.22160486042180547,
+    "rtt_samples": 50,
+    "upload_mbps": 2372.628643748444,
+    "download_mbps": 2272.0599690451304,
+    "note": "bandwidth includes gRPC and tensor (de)serialisation"
+  },
+  "summary": [
+    {
+      "workload": "ResNet-18",
+      "dataset": "CIFAR-10",
+      "params": 11173962,
+      "runs": 10,
+      "local": {
+        "ms": 898.150266139994,
+        "ms_sd": 101.15082280573824,
+        "throughput": 36.003231380414135,
+        "throughput_sd": 3.711416056331453,
+        "total_ms": 4490.75133069997
+      },
+      "remote": {
+        "ms": 2563.066257539981,
+        "ms_sd": 109.07072271270097,
+        "throughput": 12.505292142865676,
+        "throughput_sd": 0.5290216969585153,
+        "total_ms": 12815.331287699904
+      },
+      "ops_per_iter": 540.0,
+      "fetches_per_iter": 1.0,
+      "sent_bytes_per_iter": 519602.2,
+      "recv_bytes_per_iter": 68199.0,
+      "rpc_ms_per_iter": 2219.8411086599276,
+      "setup_ms": 291.13877840004534,
+      "setup_bytes": 44760874,
+      "cleanup_ms_per_iter": 198.94326331999534,
+      "server_registry_peak_mb": 709.3609504699707,
+      "server_registry_peak_entries": 855,
+      "max_state_diff": 0.006937980651855469,
+      "max_loss_diff": 0.007668018341064453,
+      "fallbacks": 0,
+      "garbage_uploads": 0,
+      "slowdown": 2.853716526250495,
+      "added_ms": 1664.915991399987,
+      "server_ms_per_iter": 1711.128412000146,
+      "model_ms": 2203.726922319859,
+      "float64_check": {
+        "max_state_diff": 0.0,
+        "max_loss_diff": 0.0,
+        "fallbacks": 0,
+        "garbage_uploads": 0
+      },
+      "valid": true
+    },
+    {
+      "workload": "Transformer",
+      "dataset": "AG News",
+      "params": 2965508,
+      "runs": 10,
+      "local": {
+        "ms": 61.95817874000795,
+        "ms_sd": 7.134244501713522,
+        "throughput": 523.080770031863,
+        "throughput_sd": 63.85076269333919,
+        "total_ms": 309.79089370003976
+      },
+      "remote": {
+        "ms": 748.7366279199978,
+        "ms_sd": 70.41560951831893,
+        "throughput": 43.115706016527966,
+        "throughput_sd": 4.475307195088,
+        "total_ms": 3743.683139599989
+      },
+      "ops_per_iter": 409.0,
+      "fetches_per_iter": 1.0,
+      "sent_bytes_per_iter": 95016.5,
+      "recv_bytes_per_iter": 48172.0,
+      "rpc_ms_per_iter": 557.3336636397767,
+      "setup_ms": 77.16760759998351,
+      "setup_bytes": 11868664,
+      "cleanup_ms_per_iter": 104.96821597999997,
+      "server_registry_peak_mb": 177.4223289489746,
+      "server_registry_peak_entries": 502,
+      "max_state_diff": 2.2351741790771484e-08,
+      "max_loss_diff": 0.0,
+      "fallbacks": 0,
+      "garbage_uploads": 0,
+      "slowdown": 12.084548693109337,
+      "added_ms": 686.7784491799898,
+      "server_ms_per_iter": 255.1801226399925,
+      "model_ms": 627.4790233776756,
+      "float64_check": {
+        "max_state_diff": 0.0,
+        "max_loss_diff": 0.0,
+        "fallbacks": 0,
+        "garbage_uploads": 0
+      },
+      "valid": true
+    }
+  ],
+  "runs": {
+    "cnn": [
+      {
+        "local_ms": [
+          781.320912999945,
+          788.7638249999327,
+          868.91784799991,
+          803.3259530000123,
+          765.1086079999914
+        ],
+        "local_warmup_ms": [
+          875.7693009999912
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2187.0785840000053,
+          2169.8776929999894,
+          2459.602474999997,
+          3076.23193500001,
+          2882.836214000008
+        ],
+        "remote_warmup_ms": [
+          2470.3723809999474
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 1.8647315609985071
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 1.8370824649983888
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.162311112000225
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.6075031990020534
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.4498835250014963
+          }
+        ],
+        "clean_ms": [
+          177.33552799995778,
+          139.5243350000328,
+          152.0224020000569,
+          220.57729599998765,
+          231.4454760000899
+        ],
+        "server_s": [
+          1.3973338429993873,
+          1.3584157520006102,
+          1.719118678000882,
+          1.9436312609998367,
+          1.8485310989987056
+        ],
+        "setup_ms": 274.46136399998977,
+        "setup_bytes": 44760874,
+        "registry_mb": 709.3609504699707,
+        "registry_entries": 855,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.new_empty_strided.default": 370,
+          "aten.copy_.default": 370,
+          "aten.detach.default": 362,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      },
+      {
+        "local_ms": [
+          878.4354459999122,
+          857.0492579999609,
+          830.3143119999277,
+          808.3253010000817,
+          832.7062089999799
+        ],
+        "local_warmup_ms": [
+          902.0601820000138
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2384.065102999898,
+          2424.81620500007,
+          2291.1623759999884,
+          2684.2272740000226,
+          2430.006466000009
+        ],
+        "remote_warmup_ms": [
+          2489.1500740000083
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.048948589000247
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.072505107999177
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.0211827829982667
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.3757982489994447
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.120772078999039
+          }
+        ],
+        "clean_ms": [
+          261.62139200005186,
+          141.23711799993544,
+          253.5027410000339,
+          187.05338799998117,
+          136.67698799997652
+        ],
+        "server_s": [
+          1.5313417510012641,
+          1.5646998170009283,
+          1.6267040339996583,
+          1.868836904997579,
+          1.6727408469987495
+        ],
+        "setup_ms": 319.061662000081,
+        "setup_bytes": 44760874,
+        "registry_mb": 704.2359504699707,
+        "registry_entries": 853,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.new_empty_strided.default": 370,
+          "aten.copy_.default": 370,
+          "aten.detach.default": 362,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      },
+      {
+        "local_ms": [
+          675.5122029999256,
+          1224.25346,
+          991.8574089999765,
+          978.6016150000023,
+          925.2413509999542
+        ],
+        "local_warmup_ms": [
+          796.8036649999704
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2533.9248559999987,
+          2681.2436709999474,
+          2456.4067379999415,
+          2259.8821889999954,
+          2437.845101999983
+        ],
+        "remote_warmup_ms": [
+          2988.7559669999746
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.1786913540007617
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.3253874479979686
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.1240197520000947
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 1.9580358929998738
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.1210062589991594
+          }
+        ],
+        "clean_ms": [
+          201.38496899994607,
+          170.34684400005062,
+          146.98832199997014,
+          148.89590699999644,
+          338.7411669999665
+        ],
+        "server_s": [
+          1.6805185890010534,
+          1.7662519710012248,
+          1.6507827129996713,
+          1.5458103750011105,
+          1.6522773049991883
+        ],
+        "setup_ms": 299.61063100006413,
+        "setup_bytes": 44760874,
+        "registry_mb": 704.2359504699707,
+        "registry_entries": 846,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.new_empty_strided.default": 370,
+          "aten.copy_.default": 370,
+          "aten.detach.default": 362,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      },
+      {
+        "local_ms": [
+          842.0019070000535,
+          841.9501769999442,
+          818.7441430000035,
+          824.2671319999317,
+          822.5887570000623
+        ],
+        "local_warmup_ms": [
+          822.7634770000805
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2342.7274640000633,
+          2323.5398889999033,
+          2730.183872999987,
+          2603.3894980000696,
+          3063.886092999951
+        ],
+        "remote_warmup_ms": [
+          2430.6928770000695
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.0447896219984614
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 1.9899250220014437
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.377676275000681
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.2201337929998317
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.6087011219990472
+          }
+        ],
+        "clean_ms": [
+          113.42768600002273,
+          108.5721880000392,
+          280.7167459999391,
+          155.1343060000363,
+          461.041205000015
+        ],
+        "server_s": [
+          1.6108488810007202,
+          1.500277968999285,
+          1.848056082999733,
+          1.6831481699991855,
+          1.9651940470007503
+        ],
+        "setup_ms": 274.89852400003656,
+        "setup_bytes": 44760874,
+        "registry_mb": 709.3609504699707,
+        "registry_entries": 855,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.new_empty_strided.default": 370,
+          "aten.copy_.default": 370,
+          "aten.detach.default": 362,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      },
+      {
+        "local_ms": [
+          898.5369199999695,
+          996.6911679999839,
+          947.9276280000022,
+          884.0847819999453,
+          901.3291060000483
+        ],
+        "local_warmup_ms": [
+          928.2267400000137
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2494.4186180000543,
+          2535.6804219999276,
+          2501.379975000077,
+          2504.33095599999,
+          3084.22685000005
+        ],
+        "remote_warmup_ms": [
+          2703.127839999979
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.1267208990001336
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.2273280290003186
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.142353977000539
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.201499407000142
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.668547741999646
+          }
+        ],
+        "clean_ms": [
+          146.10476600000766,
+          167.43928300002153,
+          167.4490350000042,
+          329.3067690000271,
+          168.04954799999905
+        ],
+        "server_s": [
+          1.6184793300001274,
+          1.7684814170005438,
+          1.611934264998581,
+          1.7499825230006536,
+          1.9316277310005034
+        ],
+        "setup_ms": 303.73703600002955,
+        "setup_bytes": 44760874,
+        "registry_mb": 704.2359504699707,
+        "registry_entries": 852,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.new_empty_strided.default": 370,
+          "aten.copy_.default": 370,
+          "aten.detach.default": 362,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      },
+      {
+        "local_ms": [
+          959.4225799999094,
+          1209.5461330000035,
+          939.5442860000003,
+          913.8063670000065,
+          983.7612669999771
+        ],
+        "local_warmup_ms": [
+          931.1869560000332
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2485.3011309999147,
+          2744.4812599999295,
+          2574.0404489999946,
+          2980.9535910000022,
+          2998.125767999909
+        ],
+        "remote_warmup_ms": [
+          2726.4489169999706
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.16733362199966
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.3872168100012914
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.214086701998781
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.5454128269994953
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.591892093998922
+          }
+        ],
+        "clean_ms": [
+          234.5895290000044,
+          234.86005200004456,
+          187.47088600002826,
+          480.1313799999889,
+          137.62827400000788
+        ],
+        "server_s": [
+          1.6895346209983018,
+          1.8434855670005845,
+          1.6872292820012262,
+          1.8980079930012153,
+          2.0137218970013464
+        ],
+        "setup_ms": 303.7518440000895,
+        "setup_bytes": 44760874,
+        "registry_mb": 704.2359504699707,
+        "registry_entries": 852,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.new_empty_strided.default": 370,
+          "aten.copy_.default": 370,
+          "aten.detach.default": 362,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      },
+      {
+        "local_ms": [
+          918.7583159999804,
+          902.8463990000546,
+          797.3724500000117,
+          838.1211949999852,
+          780.6078260000504
+        ],
+        "local_warmup_ms": [
+          885.9626070000104
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2538.289230000032,
+          2212.215087000004,
+          2411.114225999995,
+          2575.2713570000196,
+          2348.58236499997
+        ],
+        "remote_warmup_ms": [
+          2364.916813000036
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.2207469289986648
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 1.9125809469993555
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.0942691900005457
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.250358982001103
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.0545724609985427
+          }
+        ],
+        "clean_ms": [
+          273.1155239999907,
+          148.72036200006278,
+          140.05066900006113,
+          233.63104800000656,
+          164.74611499984348
+        ],
+        "server_s": [
+          1.7552261559993667,
+          1.4865204849994598,
+          1.5889915230009137,
+          1.7598699149991717,
+          1.604346231000136
+        ],
+        "setup_ms": 278.9725699999508,
+        "setup_bytes": 44760874,
+        "registry_mb": 709.3609504699707,
+        "registry_entries": 852,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.new_empty_strided.default": 371,
+          "aten.copy_.default": 371,
+          "aten.detach.default": 360,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      },
+      {
+        "local_ms": [
+          993.1365930001448,
+          834.9496599998929,
+          818.9112769998701,
+          826.4179889999923,
+          822.2219150000001
+        ],
+        "local_warmup_ms": [
+          902.6282949998858
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2524.888687999919,
+          2383.7487549999423,
+          2420.402890999867,
+          3021.0935369998424,
+          2915.6577109999944
+        ],
+        "remote_warmup_ms": [
+          2299.3265700001757
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.1797538539997277
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.0826365530019757
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.1089337129997148
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.6059627080026075
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.550505449001548
+          }
+        ],
+        "clean_ms": [
+          171.34916999998495,
+          148.03799000014806,
+          315.07846699992115,
+          230.751016999875,
+          149.89014000002499
+        ],
+        "server_s": [
+          1.7114064179961588,
+          1.6005918960001964,
+          1.6571212629999081,
+          1.963832106001064,
+          2.0089320550036973
+        ],
+        "setup_ms": 282.6088690001143,
+        "setup_bytes": 44760874,
+        "registry_mb": 699.6119270324707,
+        "registry_entries": 846,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.detach.default": 368,
+          "aten.new_empty_strided.default": 367,
+          "aten.copy_.default": 367,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      },
+      {
+        "local_ms": [
+          1234.5771509999395,
+          1281.561781999926,
+          1184.3868450000627,
+          1001.6345040000942,
+          866.6460080000888
+        ],
+        "local_warmup_ms": [
+          1338.1701680000333
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2712.965762000067,
+          2717.893287999914,
+          2511.9849289999365,
+          2702.647925999827,
+          2464.5037109999066
+        ],
+        "remote_warmup_ms": [
+          2850.0826560000405
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.353580448002049
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.385392178998927
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.171663541998896
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.3183248580021427
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.157747130998814
+          }
+        ],
+        "clean_ms": [
+          156.1255459998847,
+          173.324440999977,
+          157.61849800014716,
+          155.16889499986064,
+          176.57281399988278
+        ],
+        "server_s": [
+          1.8364761749994614,
+          1.8491499000019758,
+          1.6712855889995808,
+          1.718873935000829,
+          1.6822157519991379
+        ],
+        "setup_ms": 299.45083300003716,
+        "setup_bytes": 44760874,
+        "registry_mb": 704.2359504699707,
+        "registry_entries": 846,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.new_empty_strided.default": 370,
+          "aten.copy_.default": 370,
+          "aten.detach.default": 362,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      },
+      {
+        "local_ms": [
+          824.142208000012,
+          784.0423130001,
+          806.7830780000804,
+          817.3783110000841,
+          779.0814229999796
+        ],
+        "local_warmup_ms": [
+          783.7434969999322
+        ],
+        "local_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2475695610046387,
+          2.2609362602233887,
+          2.3168914318084717
+        ],
+        "remote_ms": [
+          2640.564252000104,
+          2149.479790999976,
+          2693.8987930000167,
+          2394.6226630000638,
+          2487.6151969999682
+        ],
+        "remote_warmup_ms": [
+          2446.4343089998692
+        ],
+        "remote_losses": [
+          2.659965753555298,
+          2.1771275997161865,
+          2.464313268661499,
+          2.2477121353149414,
+          2.261031150817871,
+          2.324559450149536
+        ],
+        "net": [
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.291037405002953
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 1.836568439996654
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.35936587599781
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519670,
+            "received": 68199,
+            "rpc_s": 2.0977584800041313
+          },
+          {
+            "ops": 540,
+            "fetches": 1,
+            "sent": 519444,
+            "received": 68199,
+            "rpc_s": 2.1788189689971205
+          }
+        ],
+        "clean_ms": [
+          156.0662729998512,
+          131.7452079999839,
+          157.0804230000249,
+          176.4470989999154,
+          252.3679410001023
+        ],
+        "server_s": [
+          1.7961531390012624,
+          1.3968240250030703,
+          1.8571614939974097,
+          1.673063649004007,
+          1.6913741779978864
+        ],
+        "setup_ms": 274.83445100006065,
+        "setup_bytes": 44760874,
+        "registry_mb": 704.2359504699707,
+        "registry_entries": 856,
+        "shape_match": true,
+        "max_state_diff": 0.006937980651855469,
+        "max_loss_diff": 0.007668018341064453,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.add_.Tensor": 802,
+          "aten.new_empty_strided.default": 369,
+          "aten.copy_.default": 369,
+          "aten.detach.default": 364,
+          "aten.mul_.Tensor": 310,
+          "aten.convolution.default": 120,
+          "aten.empty.memory_format": 120,
+          "aten.native_batch_norm.default": 120,
+          "aten.native_batch_norm_backward.default": 120,
+          "aten.convolution_backward.default": 120,
+          "aten.relu.default": 102,
+          "aten.threshold_backward.default": 102,
+          "aten.add.Tensor": 96,
+          "aten.clone.default": 62,
+          "aten.t.default": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.mm.default": 12,
+          "aten.unsqueeze.default": 12,
+          "aten.mean.dim": 6,
+          "aten.addmm.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.sum.dim_IntList": 6,
+          "aten.view.default": 6,
+          "aten.expand.default": 6,
+          "aten.div.Scalar": 6
+        }
+      }
+    ],
+    "transformer": [
+      {
+        "local_ms": [
+          51.1915649999537,
+          49.11507099996015,
+          50.94229300004827,
+          50.03889599993272,
+          50.91587599997638
+        ],
+        "local_warmup_ms": [
+          58.302609000065786
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          534.6475360000795,
+          515.5682449999404,
+          534.8152939999409,
+          682.044172000019,
+          742.1827619999704
+        ],
+        "remote_warmup_ms": [
+          521.7719660000739
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.3935587309991888
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95318,
+            "received": 48172,
+            "rpc_s": 0.37207969300084187
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.39976550399887856
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.553128868999579
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.5475934289994484
+          }
+        ],
+        "clean_ms": [
+          101.00763499997356,
+          83.40381699997579,
+          94.97662200010382,
+          45.492465999927845,
+          65.39220199999818
+        ],
+        "server_s": [
+          0.18951143899926137,
+          0.14528475500003424,
+          0.19373298300001807,
+          0.34171127799936585,
+          0.25877202300057434
+        ],
+        "setup_ms": 61.90780199995061,
+        "setup_bytes": 11868664,
+        "registry_mb": 177.4223289489746,
+        "registry_entries": 502,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 170,
+          "aten.copy_.default": 170,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 134,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      },
+      {
+        "local_ms": [
+          55.80089699992641,
+          52.58552700001928,
+          53.73498100004781,
+          53.4414819999256,
+          59.645470000077694
+        ],
+        "local_warmup_ms": [
+          85.18188099992585
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          755.7831180000676,
+          777.4789430000055,
+          717.7400939999643,
+          844.9984280000535,
+          812.615522000101
+        ],
+        "remote_warmup_ms": [
+          571.401051999942
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.560239600000159
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5827200380003887
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5533718359997692
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.6335517679999612
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5936899170006882
+          }
+        ],
+        "clean_ms": [
+          132.6804960000345,
+          69.37388599999395,
+          83.39775599995392,
+          162.8688839999768,
+          83.9540990000387
+        ],
+        "server_s": [
+          0.25140069600058723,
+          0.25009046400020907,
+          0.3012889119999045,
+          0.2976105650009231,
+          0.22980324299896893
+        ],
+        "setup_ms": 72.3628399999825,
+        "setup_bytes": 11868664,
+        "registry_mb": 179.4223289489746,
+        "registry_entries": 501,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 175,
+          "aten.copy_.default": 175,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 124,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      },
+      {
+        "local_ms": [
+          54.02000499998394,
+          54.9031409999543,
+          54.164440000022296,
+          53.849686000035035,
+          53.78666300009627
+        ],
+        "local_warmup_ms": [
+          58.484214999907636
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          708.1703569999718,
+          723.9419969999972,
+          788.8892989999476,
+          798.9208569999846,
+          768.7586629999714
+        ],
+        "remote_warmup_ms": [
+          733.5566130000188
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5155816830007325
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5337619740004129
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95318,
+            "received": 48172,
+            "rpc_s": 0.567864522999912
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.5885672430007389
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.5605137839978624
+          }
+        ],
+        "clean_ms": [
+          83.93793199991251,
+          124.14967199993043,
+          125.96669799995652,
+          95.36927900001047,
+          136.51544999993348
+        ],
+        "server_s": [
+          0.19831669000052443,
+          0.22379889399974218,
+          0.21940584500021032,
+          0.2539399449984785,
+          0.2306902280002987
+        ],
+        "setup_ms": 66.75738299998102,
+        "setup_bytes": 11868664,
+        "registry_mb": 177.4223289489746,
+        "registry_entries": 500,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 172,
+          "aten.copy_.default": 172,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 130,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      },
+      {
+        "local_ms": [
+          64.69683199998144,
+          75.15081399992596,
+          68.30454900000404,
+          65.9644009999738,
+          63.868419999948856
+        ],
+        "local_warmup_ms": [
+          76.05473999990409
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          708.6543729999448,
+          707.5673460000189,
+          656.2826560000303,
+          678.8000640000291,
+          623.1656119999798
+        ],
+        "remote_warmup_ms": [
+          696.109465999939
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5363986059990111
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5388481289995752
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.4847276159991907
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5104475039995577
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.46103424499790435
+          }
+        ],
+        "clean_ms": [
+          85.14630499996656,
+          122.59194000000662,
+          87.95262500007084,
+          70.36251599993193,
+          88.51618000005601
+        ],
+        "server_s": [
+          0.26703387699819814,
+          0.25794088600139276,
+          0.21007578600199395,
+          0.2464843950001523,
+          0.20505032699986714
+        ],
+        "setup_ms": 77.65177199996742,
+        "setup_bytes": 11868664,
+        "registry_mb": 177.67331314086914,
+        "registry_entries": 508,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 175,
+          "aten.copy_.default": 175,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 124,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      },
+      {
+        "local_ms": [
+          61.1493659999951,
+          55.59417900008157,
+          54.673400000069705,
+          54.26526400003695,
+          54.764123000040854
+        ],
+        "local_warmup_ms": [
+          59.612703000084366
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          588.6843130000443,
+          785.1996900000131,
+          875.6790050000518,
+          597.85359600005,
+          643.4037280000666
+        ],
+        "remote_warmup_ms": [
+          751.6084009999986
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.43183457799807456
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5653273299999455
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.6634779949996528
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95318,
+            "received": 48172,
+            "rpc_s": 0.4453738000006524
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.491666704000977
+          }
+        ],
+        "clean_ms": [
+          74.2883159999792,
+          145.3335830000242,
+          110.49998799990135,
+          62.74172400003408,
+          100.94724600003246
+        ],
+        "server_s": [
+          0.19848839099722682,
+          0.21601768500022445,
+          0.3019637579990331,
+          0.196967182999515,
+          0.24144450500011772
+        ],
+        "setup_ms": 67.89387300000271,
+        "setup_bytes": 11868664,
+        "registry_mb": 179.4223289489746,
+        "registry_entries": 502,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 174,
+          "aten.copy_.default": 174,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 126,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      },
+      {
+        "local_ms": [
+          63.038686000027155,
+          62.848926000015126,
+          73.47426599994833,
+          64.13437399999111,
+          65.91898300007415
+        ],
+        "local_warmup_ms": [
+          85.86311199996999
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          645.719353000004,
+          661.5488099999993,
+          713.5536380000076,
+          996.8069509999395,
+          850.4730180000024
+        ],
+        "remote_warmup_ms": [
+          714.061896999965
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.48059046700063845
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.509496632999344
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5384191170005579
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.7179756430006137
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.6194894919997296
+          }
+        ],
+        "clean_ms": [
+          76.27903299999161,
+          74.46421999998165,
+          79.92707500000051,
+          145.31801400005406,
+          67.68352000005962
+        ],
+        "server_s": [
+          0.23892518399884466,
+          0.27116692599918224,
+          0.27014705300098285,
+          0.2717589479991602,
+          0.23652786999980435
+        ],
+        "setup_ms": 77.46528500001659,
+        "setup_bytes": 11868664,
+        "registry_mb": 177.67233657836914,
+        "registry_entries": 508,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 173,
+          "aten.copy_.default": 173,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 128,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      },
+      {
+        "local_ms": [
+          61.655531000042174,
+          59.14461999998366,
+          58.84131100003742,
+          93.57302199998685,
+          74.48092499998893
+        ],
+        "local_warmup_ms": [
+          62.61274400003458
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          775.2408709999372,
+          927.5265520000175,
+          842.8205230000003,
+          759.8313889999417,
+          830.3673410000556
+        ],
+        "remote_warmup_ms": [
+          882.5880469998992
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5834569290004765
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.6877910380003414
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.6368069070003912
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5647492099983538
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95318,
+            "received": 48172,
+            "rpc_s": 0.6285719800011975
+          }
+        ],
+        "clean_ms": [
+          187.75972100002036,
+          90.96277399999053,
+          89.10554100009449,
+          161.1155159999953,
+          87.2068290000243
+        ],
+        "server_s": [
+          0.29355517399994824,
+          0.3009311730013451,
+          0.30773895499964965,
+          0.2667747130005864,
+          0.30751019600097607
+        ],
+        "setup_ms": 90.67304200004855,
+        "setup_bytes": 11868664,
+        "registry_mb": 177.4223289489746,
+        "registry_entries": 500,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 176,
+          "aten.copy_.default": 176,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 122,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      },
+      {
+        "local_ms": [
+          75.92993800005843,
+          67.39312100000916,
+          70.58953299997484,
+          65.92209699999785,
+          61.53140399999302
+        ],
+        "local_warmup_ms": [
+          70.71397100003196
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          921.2235830000282,
+          827.1601810000675,
+          713.6010250000027,
+          847.3603759999833,
+          804.9506669999573
+        ],
+        "remote_warmup_ms": [
+          734.5309260000477
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.6907896229998869
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.6146253580000121
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.526117795000232
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.6334081749989764
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5955436909994205
+          }
+        ],
+        "clean_ms": [
+          93.52013900002021,
+          146.18802100005723,
+          90.1846529999375,
+          119.76979299993218,
+          110.82651599997462
+        ],
+        "server_s": [
+          0.34155479699916214,
+          0.2929866970007424,
+          0.23040700699982608,
+          0.29607314800080076,
+          0.271917665999581
+        ],
+        "setup_ms": 89.37750500001584,
+        "setup_bytes": 11868664,
+        "registry_mb": 177.6723289489746,
+        "registry_entries": 506,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 171,
+          "aten.copy_.default": 171,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 132,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      },
+      {
+        "local_ms": [
+          67.20936500005337,
+          71.65269000006447,
+          63.42414400000962,
+          65.62280399998599,
+          62.55468300003031
+        ],
+        "local_warmup_ms": [
+          74.69191699999556
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          749.7256010000228,
+          830.0699199999144,
+          703.5660799999732,
+          717.4483339999824,
+          815.439973000025
+        ],
+        "remote_warmup_ms": [
+          828.5448110000289
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.543752439999821
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.6316864299985809
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5146933809982102
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5451292000003605
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95318,
+            "received": 48172,
+            "rpc_s": 0.5890864459980776
+          }
+        ],
+        "clean_ms": [
+          152.2782399999869,
+          104.23196800002188,
+          108.31790099996397,
+          150.59903400003805,
+          139.82294000004458
+        ],
+        "server_s": [
+          0.2088343429991255,
+          0.318336642999725,
+          0.22554753500105562,
+          0.26019034700004795,
+          0.25311887100019703
+        ],
+        "setup_ms": 82.77382099993247,
+        "setup_bytes": 11868664,
+        "registry_mb": 177.4223289489746,
+        "registry_entries": 500,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 176,
+          "aten.copy_.default": 176,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 122,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      },
+      {
+        "local_ms": [
+          71.41311800000949,
+          68.43825900000411,
+          68.0013720000261,
+          60.65368899999157,
+          63.89473500007625
+        ],
+        "local_warmup_ms": [
+          71.92487800000436
+        ],
+        "local_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "remote_ms": [
+          759.2545479999444,
+          812.0049619999463,
+          717.4453369999583,
+          876.8290909999905,
+          765.0176019999435
+        ],
+        "remote_warmup_ms": [
+          778.3164290000286
+        ],
+        "remote_losses": [
+          1.3939921855926514,
+          1.7388466596603394,
+          2.035334587097168,
+          2.061065435409546,
+          2.0188722610473633,
+          1.7545088529586792
+        ],
+        "net": [
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.5615990299992291
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 94643,
+            "received": 48172,
+            "rpc_s": 0.6197664460011083
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.530549258999713
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.6476021820010374
+          },
+          {
+            "ops": 409,
+            "fetches": 1,
+            "sent": 95093,
+            "received": 48172,
+            "rpc_s": 0.5698612109994201
+          }
+        ],
+        "clean_ms": [
+          150.37633300005382,
+          98.60854999999447,
+          77.69881100000475,
+          78.54955499999505,
+          130.74878500003706
+        ],
+        "server_s": [
+          0.2491077010004119,
+          0.32390845500174237,
+          0.24239047400055824,
+          0.2946341419986993,
+          0.25813736100064943
+        ],
+        "setup_ms": 84.8127529999374,
+        "setup_bytes": 11868664,
+        "registry_mb": 177.4233055114746,
+        "registry_entries": 506,
+        "shape_match": true,
+        "max_state_diff": 2.2351741790771484e-08,
+        "max_loss_diff": 0.0,
+        "fallbacks": {},
+        "garbage_uploads": 0,
+        "op_hist": {
+          "aten.view.default": 414,
+          "aten.add_.Tensor": 330,
+          "aten.t.default": 216,
+          "aten.new_empty_strided.default": 171,
+          "aten.copy_.default": 171,
+          "aten.mul_.Tensor": 150,
+          "aten.detach.default": 132,
+          "aten.mm.default": 108,
+          "aten.transpose.int": 96,
+          "aten.bmm.default": 72,
+          "aten.sum.dim_IntList": 72,
+          "aten.add.Tensor": 54,
+          "aten.addmm.default": 54,
+          "aten.expand.default": 54,
+          "aten.div.Tensor": 36,
+          "aten.unsqueeze.default": 36,
+          "aten.native_layer_norm.default": 30,
+          "aten.native_layer_norm_backward.default": 30,
+          "aten.clone.default": 30,
+          "aten.permute.default": 24,
+          "aten._unsafe_view.default": 24,
+          "aten.masked_fill.Scalar": 24,
+          "profiler._record_function_enter_new.default": 12,
+          "aten.unbind.int": 12,
+          "aten._softmax.default": 12,
+          "aten.gelu.default": 12,
+          "aten.mul.Tensor": 12,
+          "aten.gelu_backward.default": 12,
+          "aten._softmax_backward_data.default": 12,
+          "aten.stack.default": 12,
+          "aten.eq.Scalar": 6,
+          "aten.embedding.default": 6,
+          "aten.bitwise_not.default": 6,
+          "aten._to_copy.default": 6,
+          "aten._log_softmax.default": 6,
+          "aten.nll_loss_forward.default": 6,
+          "aten.ones_like.default": 6,
+          "aten.nll_loss_backward.default": 6,
+          "aten._log_softmax_backward_data.default": 6,
+          "aten.embedding_dense_backward.default": 6
+        }
+      }
+    ]
+  }
+}

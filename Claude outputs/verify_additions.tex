@@ -1,0 +1,126 @@
+% Text for three \verifynote items in access_revised.tex. Paste each block where its comment says.
+% Every \verifytext{...} is a value you must measure. Sentences marked OPTION: keep the one your data supports.
+
+% ======================================================================
+% BLOCK 1 -- Section IV-D, straight after the paragraph that explains Eq. (5)
+% ======================================================================
+To locate the delay, each High-Level Shim operation is divided into client serialization, network and gRPC, server deserialization, server execution, server serialization, and client deserialization. The client and the server each time their own stages with \path{time.perf_counter()}, and the server returns its times with the reply, so the two clocks are never compared. The network and gRPC stage is the duration of the call seen by the client minus the total time spent in the server handler. CUDA kernels run asynchronously, so \path{torch.cuda.synchronize()} is called after every operation in these runs. Total times are taken from separate runs without this synchronization.
+
+Equation~(\ref{eq:latency_model}) omits the processing done by the shim itself. We therefore also evaluate
+\begin{equation}
+T_{\text{remote}} \approx N_{\text{ops}}\,\mathrm{RTT} + \frac{D}{W} + T_{\text{compute}} + T_{\text{software}},
+\label{eq:latency_model_ext}
+\end{equation}
+where $T_{\text{software}}$ is the total serialization, deserialization, dispatch, and server bookkeeping time in seconds. RTT is the mean round trip of an empty gRPC call, and $W$ is obtained from an 8~MB upload. Both are measured before the workloads run and are not fitted to them.
+
+% ======================================================================
+% BLOCK 2 -- Section V-C, replaces the \verifynote after Table 8 (tab:derived)
+% Source: results/profile_stages_<link>.csv
+%   Serialization   = client serialization + server serialization
+%   Server          = server GPU execution + server other
+%   Deserialization = client deserialization + server deserialization
+%   Other client    = client other + final fetch
+% ======================================================================
+\begin{table}[!t]
+\caption{Time per Operation of the High-Level Shim by Stage (Mean $\pm$ SD, 20 Runs)}
+\label{tab:breakdown}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Stage (ms)} & \textbf{\shortstack{Random\\Forest}} & \textbf{XGBoost} & \textbf{\shortstack{Linear\\Regression}} \\
+\hline
+Serialization    & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+Network and gRPC & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+Server           & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+Deserialization  & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+Other client     & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+\hline
+Total            & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:breakdown} divides the time per operation into stages. Network and gRPC account for \verifytext{\%} of the total, serialization and deserialization together for \verifytext{\%}, and execution on the server for \verifytext{\%}.
+% OPTION A (network share is the largest):
+The cost of an operation is therefore set by the blocking round trip and not by pickling, the worker thread used for deserialization, or the GPU. Reducing the number of round trips through batching or asynchronous dispatch would help more than faster serialization.
+% OPTION B (software share is the largest):
+The cost of an operation is therefore set mainly by the shim software, in particular \verifytext{largest stage}, and a faster network alone would not remove it.
+% Keep only if first_run_ms is clearly above measured_ms_mean in profile_model_<link>.csv:
+The first run in a new process takes \verifytext{ms}~ms longer than later runs, because modules are loaded and the CUDA context is created on first use. This one-time cost is excluded by a warm-up run. If it were included, it would raise the average most for the workload with the fewest operations.
+
+% ======================================================================
+% BLOCK 3 -- Section V-D, replaces the paragraph "The latency model in (5) supports
+% this reading..." and its \verifynote.   Source: results/profile_model_<link>.csv
+% ======================================================================
+\begin{table}[!t]
+\caption{Measured and Modeled Remote Time of the High-Level Shim}
+\label{tab:model_check}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Term (ms)} & \textbf{\shortstack{Random\\Forest}} & \textbf{XGBoost} & \textbf{\shortstack{Linear\\Regression}} \\
+\hline
+$N_{\text{ops}}\,\mathrm{RTT}$ & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+$D/W$                          & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+$T_{\text{compute}}$           & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+$T_{\text{software}}$          & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+\hline
+Model (\ref{eq:latency_model})     & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+Model (\ref{eq:latency_model_ext}) & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+Measured                           & \verifytext{mean $\pm$ SD} & \verifytext{mean $\pm$ SD} & \verifytext{mean $\pm$ SD} \\
+\hline
+Error of (\ref{eq:latency_model})     & \verifytext{\%} & \verifytext{\%} & \verifytext{\%} \\
+Error of (\ref{eq:latency_model_ext}) & \verifytext{\%} & \verifytext{\%} & \verifytext{\%} \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:model_check} compares the latency model with the measurements. The mean gRPC round trip on this link was \verifytext{ms}~ms and the effective bandwidth was \verifytext{Mbps}~Mbps. The term $N_{\text{ops}}\,\mathrm{RTT}$ accounts for \verifytext{\%} of the measured time and the transfer term $D/W$ for \verifytext{\%}. Model~(\ref{eq:latency_model}) differs from the measurements by \verifytext{\%}, and including the software time changes the difference to \verifytext{\%}.
+% Keep only if the N*RTT share is the largest:
+Operation count, and not payload size, is therefore the main source of overhead for these workloads.
+
+% ======================================================================
+% BLOCK 4 -- Section V-F, replaces the \verifynote on baselines.
+% Delete the GVirtuS rows if it could not be run, and use the sentence at the end.
+% ======================================================================
+\begin{table}[!t]
+\caption{Comparison With Existing Systems on the Same Network (Mean $\pm$ SD, 20 Runs)}
+\label{tab:baselines}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{System} & \textbf{\shortstack{Random Forest\\(ms)}} & \textbf{\shortstack{XGBoost\\(ms)}} & \textbf{\shortstack{Linear Regr.\\(ms)}} \\
+\hline
+\multicolumn{4}{|l|}{\textit{PyTorch level, same model code}} \\
+\hline
+High-Level Shim             & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+PyTorch RPC, per operation  & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+PyTorch RPC, whole workload & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+\hline
+\multicolumn{4}{|l|}{\textit{CUDA level, same binary}} \\
+\hline
+Cricket                     & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+GVirtuS                     & \verifytext{ms} & \verifytext{ms} & \verifytext{ms} \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:baselines} compares both paths with existing systems at the same level. PyTorch RPC~\cite{ptrpc} is tested in two ways. In the per-operation variant, each operation is one blocking call, as in the shim, so the difference between the two reflects the transport and serialization. In the whole-workload variant, one call runs the complete workload on the server. This is closer to the normal use of PyTorch RPC, but the user must rewrite the program, whereas the shim needs no change to the model code. GVirtuS~\cite{gvirtus} intercepts CUDA calls and runs the same binaries as Cricket.
+The per-operation variant is \verifytext{x}~times \verifytext{faster/slower} than the shim, and the whole-workload variant is \verifytext{x}~times faster. GVirtuS is \verifytext{x}~times \verifytext{faster/slower} than Cricket.
+% Only if you requested rCUDA and did not get it:
+rCUDA~\cite{rcuda} was not included because \verifytext{no copy was provided after a request on DATE}.
+% Only if GVirtuS failed; state the versions and the actual error:
+GVirtuS could not be evaluated because \verifytext{version, CUDA version, and error}.
+
+% New reference (place it in order of first citation)
+\bibitem{gvirtus}
+R.~Montella \emph{et al.}, ``On the virtualization of CUDA based GPU remoting on ARM and X86 machines in the GVirtuS framework,'' \emph{Int. J. Parallel Program.}, vol.~45, no.~5, pp.~1142--1163, Oct. 2017, doi: 10.1007/s10766-016-0462-1.
