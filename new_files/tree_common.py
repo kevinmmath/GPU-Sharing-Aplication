@@ -62,7 +62,7 @@ def run(name, make_model):
             None,
             ("Loss diff", f"{loss_diff:.2e}"),
             ("Max elem diff", f"{max_diff:.2e}"),
-            *c.network(place, place.ops / c.STEPS, place.bytes / c.STEPS / 1024),
+            *c.network(place, sum(ms[1:]) / (c.STEPS - 1), place.ops / c.STEPS, place.bytes / c.STEPS / 1024),
         ], loss_diff < c.TOL and max_diff < c.TOL, "GPU results match PyTorch on the CPU")
         del model
         place.free_unused()

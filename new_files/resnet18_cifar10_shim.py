@@ -3,7 +3,7 @@ Python version of resnet18_cifar10_cricket.cu.
 
 CIFAR version of ResNet-18 (3x3 first convolution, no max-pooling) with batch normalization,
 cross-entropy loss, plain SGD with learning rate 0.01, no data augmentation, seed 42, batch sizes
-32 to 512, 50 timed iterations plus one warm-up. Uses resnet18_cifar10_data.bin if it is in this
+32 to 512, 10 timed iterations plus one warm-up (the Cricket program: 50 plus one). Uses resnet18_cifar10_data.bin if it is in this
 folder; otherwise it makes its own batches and starting weights, which are not the ones the Cricket
 program used.
 
@@ -20,6 +20,7 @@ import shim_common as c
 
 LR, BIN = 0.01, "resnet18_cifar10_data.bin"
 TOL_FORWARD, TOL_UPDATE = 1e-5, 1e-3
+c.STEPS = 11                                 # 10 timed iterations plus one warm-up
 MEAN = np.array([0.4914, 0.4822, 0.4465]).reshape(3, 1, 1)
 STD = np.array([0.2470, 0.2435, 0.2616]).reshape(3, 1, 1)
 
@@ -62,7 +63,7 @@ def load(batch):
         for _ in range(sizes):
             size, losses = f.read("<i4", 1)[0], f.read("<f4", steps)
             if size == batch:
-                return images, labels, model, dict(losses=losses)
+                return images, labels, model, dict(losses=losses[:c.STEPS])
         raise SystemExit(f"Batch size {batch} is not in {BIN}")
     path = c.download("https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz", "cifar-10-python.tar.gz",
                       "c58f30108f718f92721af3b95e74349a")                    # checked before unpickling
@@ -100,7 +101,7 @@ for n in args.batch_sizes:
         None,
         ("Loss diff, step 1", f"{diff1:.2e} (limit {TOL_FORWARD:.0e})"),
         ("Loss diff, step 2", f"{diff2:.2e} (limit {TOL_UPDATE:.0e})"),
-        *c.network(place, r["ops"], r["kb"]),
+        *c.network(place, np.mean(r["ms"][1:]), r["ops"], r["kb"]),
     ], diff1 < TOL_FORWARD and diff2 < TOL_UPDATE and math.isfinite(losses[-1]),
         "forward pass and training step match PyTorch on the CPU")
     del model

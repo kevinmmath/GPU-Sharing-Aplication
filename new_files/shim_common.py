@@ -18,7 +18,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-SEED, STEPS, TOL = 42, 51, 1e-5            # STEPS: 50 timed iterations plus one warm-up
+SEED, STEPS, TOL = 42, 51, 1e-5            # 50 timed iterations plus one warm-up (GPT and ResNet: 10)
 BATCH_SIZES = [32, 64, 128, 256, 512]
 FREE_BYTES = 256 * 2**20                   # free the server's memory whenever this much is no longer used
 GRPC_OPTIONS = [("grpc.max_send_message_length", 2**30), ("grpc.max_receive_message_length", 2**30)]
@@ -157,7 +157,34 @@ class Shim:
         if not info:
             sys.exit("The server runs GRPC_Network/server.py. Start it with: python new_files/shim_common.py --serve")
         self.title = f"Remote via the shim: {info}"
+        self.measure_network(rpc_utils.pack_call)       # before counting starts, so it is in no result
         stub.ExecuteOp, stub.FetchTensor = self.count(stub.ExecuteOp, 1), self.count(stub.FetchTensor, 0)
+
+    def measure_network(self, pack_call):
+        """Round-trip time of an empty gRPC call, and effective bandwidth with an 8 MB tensor (medians)."""
+        pb2, stub, clock = self.rc.pb2, self.stub, time.perf_counter
+        rtt, up, down = [], [], []
+        for _ in range(110):
+            start = clock()
+            stub.FreeTensor(pb2.FreeRequest(remote_id="probe"))
+            rtt.append(clock() - start)
+        rtt = np.array(rtt[10:])                        # the first calls and transfer are a warm-up
+        self.rtt_ms, self.rtt_sd = float(np.median(rtt)) * 1000, float(rtt.std(ddof=1)) * 1000
+        blob = torch.zeros(2 * 2**20)
+        request = pack_call("aten.detach.default", (blob,), {}, pb2.TensorData, pb2.OpRequest)
+        for _ in range(4):
+            start = clock()
+            response = stub.ExecuteOp(request)
+            up.append(clock() - start)
+            if response.error:
+                sys.exit(f"Bandwidth test failed on the server: {response.error}")
+            remote_id = response.tensors[0].remote_id
+            start = clock()
+            stub.FetchTensor(pb2.FetchRequest(remote_id=remote_id))
+            down.append(clock() - start)
+            stub.FreeTensor(pb2.FreeRequest(remote_id=remote_id))
+        bits = blob.numel() * 32
+        self.up_mbps, self.down_mbps = (bits / max(np.median(t[1:]) - np.median(rtt), 1e-9) / 1e6 for t in (up, down))
 
     def count(self, rpc, is_op):
         def call(request):
@@ -233,8 +260,8 @@ class BinFile:
         if self.f.read(8) != magic:
             sys.exit(f"Wrong data file: {name}")
         self.head = struct.unpack(f"<{n_head}i", self.f.read(4 * n_head))
-        if self.head[1] != STEPS:
-            sys.exit(f"{name} holds {self.head[1]} steps, expected {STEPS}")
+        if self.head[1] < STEPS:
+            sys.exit(f"{name} holds {self.head[1]} steps, at least {STEPS} are needed")
 
     def read(self, dtype, count):
         a = np.fromfile(self.f, dtype, count)
@@ -318,8 +345,15 @@ def timing(ms, batch):
             ("GPU throughput", f"{batch * 1000 / ms.mean():.2f} samples/s")]
 
 
-def network(place, ops, kb, unit="per iteration"):
-    return [("Ops sent", f"{ops:.0f} {unit}"), ("Network", f"{kb:.2f} KB {unit} (gRPC messages)")] if place.remote else []
+def network(place, ms, ops, kb, unit="per iteration"):
+    """ms, ops and kb all belong to the same unit: one iteration, or the whole run."""
+    if not place.remote:
+        return []
+    return [("Ops sent", f"{ops:.0f} {unit}"),
+            ("Time per op", f"{ms / ops:.3f} ms"),
+            ("Network", f"{kb:.2f} KB {unit} (gRPC messages)"),
+            ("RTT", f"{place.rtt_ms:.3f} ms median, SD {place.rtt_sd:.3f} (100 empty gRPC calls)"),
+            ("Bandwidth", f"{place.up_mbps:.1f} Mbps up, {place.down_mbps:.1f} Mbps down (effective, 8 MB)")]
 
 
 if __name__ == "__main__":

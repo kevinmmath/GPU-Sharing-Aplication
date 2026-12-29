@@ -62,7 +62,7 @@ for n in args.batch_sizes:
         None,
         ("Loss diff", f"{loss_diff:.2e}"),
         ("Max elem diff", f"{max_diff:.2e}"),
-        *c.network(place, ops, kb, "total"),
+        *c.network(place, ms, ops, kb, "total"),
     ], loss_diff < c.TOL and max_diff < c.TOL, "GPU training matches PyTorch on the CPU")
     del model, gx, gy, out, loss, w, b
     place.free_unused()

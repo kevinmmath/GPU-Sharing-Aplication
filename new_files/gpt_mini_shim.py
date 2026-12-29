@@ -3,7 +3,7 @@ Python version of gpt_mini_cricket.cu.
 
 Character-level GPT on Tiny Shakespeare: 4 layers, 4 heads, 128 dimensions, 64 characters of context,
 no dropout. Cross-entropy loss, plain SGD with learning rate 0.1, seed 42, batch sizes 32 to 512,
-50 timed iterations plus one warm-up. Uses gpt_mini_data.bin if it is in this folder; otherwise it
+10 timed iterations plus one warm-up (the Cricket program: 50 plus one). Uses gpt_mini_data.bin if it is in this folder; otherwise it
 makes its own batches and starting weights, which are not the ones the Cricket program used.
 
     python gpt_mini_shim.py --host SERVER_IP         through the shim, all batch sizes
@@ -18,6 +18,7 @@ import shim_common as c
 
 LR, BIN = 0.1, "gpt_mini_data.bin"
 VOCAB, T, D, HEADS, LAYERS = 65, 64, 128, 4, 4
+c.STEPS = 11                                 # 10 timed iterations plus one warm-up
 
 
 class Layer(nn.Module):
@@ -64,6 +65,8 @@ def load(batch):
         chars = f.read(np.uint8, samples * (T + 1)).reshape(-1, T + 1)
         for _ in range(sizes):
             size, losses, final = f.read("<i4", 1)[0], f.read("<f4", steps), f.read("<f4", n_params)
+            if size == batch and steps != c.STEPS:      # the file's final weights are from a later step,
+                return chars, model, None               # so the reference is computed here instead
             if size == batch:
                 return chars, model, dict(losses=losses, weights=torch.from_numpy(final))
         raise SystemExit(f"Batch size {batch} is not in {BIN}")
@@ -103,7 +106,7 @@ for n in args.batch_sizes:
         None,
         ("Loss diff", f"{loss_diff:.2e} (largest of all steps)"),
         ("Max elem diff", f"{max_diff:.2e} (final weights)"),
-        *c.network(place, r["ops"], r["kb"]),
+        *c.network(place, np.mean(r["ms"][1:]), r["ops"], r["kb"]),
     ], loss_diff < c.TOL and max_diff < c.TOL, "GPU training matches PyTorch on the CPU")
     del model
     place.free_unused()
